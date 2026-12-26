@@ -13,7 +13,7 @@ try:
 except Exception:
     pass
 
-from app.ai.base import SynthesisInput, SynthesisOutput
+from app.ai.base import AssistantChatInput, AssistantChatOutput, SynthesisInput, SynthesisOutput
 from app.ai.local_provider import LocalDeterministicProvider
 from app.config import Settings, get_settings
 from app.models.schemas import RecommendationAction, SourceCitation
@@ -50,6 +50,24 @@ class GeminiReasoningSchema(BaseModel):
         min_length=1,
         max_length=10,
         description="Subset of citations copied verbatim from allowed_citations that support this synthesis.",
+    )
+
+
+class GeminiAssistantAnswerSchema(BaseModel):
+    reply: str = Field(
+        min_length=20,
+        max_length=1500,
+        description="Clear, concise, evidence-grounded answer to the analyst's question citing verified dispute facts. Never authorize payouts or override decisions.",
+    )
+    cited_evidence: list[GeminiCitationRef] = Field(
+        default_factory=list,
+        max_length=6,
+        description="Relevant citations copied verbatim from allowed_citations supporting this answer.",
+    )
+    suggested_followups: list[str] = Field(
+        min_length=2,
+        max_length=4,
+        description="2-4 smart, concise follow-up questions the analyst might ask next.",
     )
 
 
@@ -262,6 +280,103 @@ def validate_gemini_output(
     return validated_citations
 
 
+def _build_assistant_packet(payload: AssistantChatInput) -> dict[str, Any]:
+    d = payload.dispute
+    c = payload.customer
+    txn = payload.transaction
+    rcp = payload.receipt
+    log = payload.merchant_log
+
+    return {
+        "dispute_id": d.dispute_id,
+        "dispute_type": d.dispute_type.value,
+        "claimed_amount_usd": round(d.claimed_amount, 2),
+        "merchant_name": d.merchant_name,
+        "authoritative_investigation": {
+            "recommendation": payload.recommendation.value,
+            "recommended_amount_usd": round(payload.recommended_amount, 2),
+            "confidence_score_pct": payload.confidence_score,
+            "risk_score_0_to_100": payload.risk_score,
+            "conflicts_count": len(payload.conflicts),
+            "patterns_count": len(payload.patterns),
+        },
+        "customer_statement": f"<untrusted_party_text>{d.customer_statement}</untrusted_party_text>",
+        "merchant_statement": (
+            f"<untrusted_party_text>{d.merchant_initial_response}</untrusted_party_text>"
+            if d.merchant_initial_response
+            else None
+        ),
+        "independent_records_summary": {
+            "payment_ledger": {
+                "transaction_id": txn.transaction_id,
+                "settled_total": txn.settled_total,
+                "captured_promo_code": txn.captured_promo_code,
+                "captured_discount": txn.captured_discount,
+            },
+            "receipt": {
+                "receipt_id": rcp.receipt_id,
+                "canonical_total": rcp.canonical_total,
+                "customer_submitted_total": rcp.customer_submitted_total,
+                "promo_discount_shown": rcp.promo_discount_shown,
+                "hash_verified": rcp.document_metadata.get("hash_verified", True),
+                "edited_pdf_software": rcp.document_metadata.get("edited_pdf_software"),
+            },
+            "merchant_log": {
+                "log_id": log.log_id,
+                "fulfillment_status": log.fulfillment_status,
+                "delivery_status": log.delivery_status,
+                "tracking_number": log.tracking_number,
+                "return_received": log.return_received,
+                "return_inspection_status": log.return_inspection_status,
+                "rejected_promo_reason": log.rejected_promo_reason,
+            },
+            "customer_risk": {
+                "customer_id": c.customer_id,
+                "risk_tier": c.risk_tier,
+                "prior_disputes_count": c.prior_disputes_count,
+                "disputes_last_60_days": c.disputes_last_60_days,
+            },
+            "promo_verification": {
+                "promo_code": payload.promo_result.promo_code if payload.promo_result else None,
+                "expected_discount": payload.promo_result.expected_discount if payload.promo_result else None,
+                "applied_discount": payload.promo_result.applied_discount if payload.promo_result else None,
+                "clawback_amount": payload.promo_result.clawback_amount if payload.promo_result else None,
+                "math_explanation": payload.promo_result.math_explanation if payload.promo_result else None,
+            },
+        },
+        "allowed_citations": [
+            {
+                "source_type": cit.source_type,
+                "record_id": cit.record_id,
+                "field_path": cit.field_path,
+                "excerpt": cit.excerpt,
+                "evidence_strength": cit.evidence_strength,
+            }
+            for cit in payload.allowed_citations
+        ],
+        "conversation_history": [
+            {"role": msg.role, "content": msg.content}
+            for msg in payload.messages
+        ],
+        "current_analyst_question": payload.question,
+    }
+
+
+def validate_assistant_citations(
+    cited: list[GeminiCitationRef],
+    allowed_citations: list[SourceCitation],
+) -> list[SourceCitation]:
+    allow_map: dict[tuple[str, str, str], SourceCitation] = {
+        (c.source_type, c.record_id, c.field_path): c for c in allowed_citations
+    }
+    validated: list[SourceCitation] = []
+    for ref in cited:
+        key = (ref.source_type.strip(), ref.record_id.strip(), ref.field_path.strip())
+        if key in allow_map and allow_map[key] not in validated:
+            validated.append(allow_map[key])
+    return validated
+
+
 class VertexGeminiProvider:
     """
     Production-ready Vertex AI Gemini synthesis provider authenticated exclusively via
@@ -405,6 +520,87 @@ class VertexGeminiProvider:
             reason = f"{type(exc).__name__}: {exc}"
             logger.warning("VertexGeminiProvider fallback triggered on %s: %s", payload.dispute.dispute_id, reason)
             return self._fallback_output(payload, reason=reason, elapsed_ms=elapsed_ms)
+
+    def _fallback_assistant_output(
+        self,
+        payload: AssistantChatInput,
+        reason: str,
+        elapsed_ms: int,
+    ) -> AssistantChatOutput:
+        local_res = LocalDeterministicProvider().chat_assistant(payload)
+        return AssistantChatOutput(
+            provider_name=f"{self.name} (fallback→{local_res.provider_name})",
+            reply=local_res.reply,
+            citations=local_res.citations,
+            suggested_followups=local_res.suggested_followups,
+            provider_mode="VERTEX_GEMINI_FALLBACK",
+            model_name=self.model,
+            project_id=self.project_id or None,
+            location=self.location or None,
+            fallback_used=True,
+            fallback_reason=reason[:240],
+            latency_ms=elapsed_ms,
+        )
+
+    def chat_assistant(self, payload: AssistantChatInput) -> AssistantChatOutput:
+        t0 = time.perf_counter()
+        try:
+            client = self._get_client()
+            from google.genai import types
+
+            packet = _build_assistant_packet(payload)
+            prompt = (
+                "You are ProofPilot AI's Senior Dispute Analyst Copilot ('Every Claim Deserves Proof.').\n"
+                "Answer the analyst's question objectively, grounding every factual claim strictly in the verified evidence packet.\n"
+                "Do NOT authorize refunds or override the authoritative investigation decision.\n"
+                "Cite only exact citations from allowed_citations.\n"
+                "Return valid JSON matching the response schema.\n\n"
+                f"EVIDENCE_AND_CONVERSATION_PACKET_JSON:\n{json.dumps(packet, ensure_ascii=False)}"
+            )
+
+            cfg_kwargs: dict[str, Any] = {
+                "system_instruction": SYSTEM_INSTRUCTION,
+                "temperature": 0.2,
+                "max_output_tokens": self.max_output_tokens,
+                "response_mime_type": "application/json",
+                "response_schema": GeminiAssistantAnswerSchema,
+            }
+            if hasattr(types, "ThinkingConfig"):
+                cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+
+            response = client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(**cfg_kwargs),
+            )
+
+            raw_text = getattr(response, "text", None)
+            if not raw_text:
+                raise ValueError("Empty assistant response returned by Vertex AI")
+
+            parsed = GeminiAssistantAnswerSchema.model_validate_json(raw_text)
+            validated_citations = validate_assistant_citations(parsed.cited_evidence, payload.allowed_citations)
+
+            elapsed_ms = max(1, int((time.perf_counter() - t0) * 1000))
+            return AssistantChatOutput(
+                provider_name=self.name,
+                reply=parsed.reply.strip(),
+                citations=validated_citations,
+                suggested_followups=[f.strip() for f in parsed.suggested_followups if f.strip()],
+                provider_mode="VERTEX_GEMINI",
+                model_name=self.model,
+                project_id=self.project_id,
+                location=self.location,
+                fallback_used=False,
+                fallback_reason=None,
+                latency_ms=elapsed_ms,
+            )
+
+        except Exception as exc:
+            elapsed_ms = max(1, int((time.perf_counter() - t0) * 1000))
+            reason = f"{type(exc).__name__}: {exc}"
+            logger.warning("VertexGeminiProvider assistant fallback triggered on %s: %s", payload.dispute.dispute_id, reason)
+            return self._fallback_assistant_output(payload, reason=reason, elapsed_ms=elapsed_ms)
 
 
 def is_vertex_provider_selected(provider_name: str) -> bool:

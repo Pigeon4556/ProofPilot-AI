@@ -82,7 +82,15 @@ def compute_decision_and_confidence(
         )
 
     delivery_ev = next(
-        (e for e in ev_list if e.evidence_type == EvidenceType.DELIVERY_PROOF and e.structured_data.get("delivery_status") == "DELIVERED"),
+        (
+            e
+            for e in ev_list
+            if e.evidence_type == EvidenceType.DELIVERY_PROOF
+            and e.structured_data.get("delivery_status") == "DELIVERED"
+            and e.trust_level in ("HIGH", "MEDIUM")
+            and not e.structured_data.get("is_synthetic", False)
+            and e.structured_data.get("verification_status") != "UNVERIFIED"
+        ),
         None,
     )
     loss_ev = next(

@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import approvals, audit, dashboard, disputes, evidence, system
+from app.api.routes import approvals, assistant, audit, dashboard, disputes, evidence, fraud_intelligence, system
 from app.config import get_settings
 from app.repositories.json_store import JsonStore
 from app.services.investigator import ensure_initial_investigations
@@ -37,6 +37,8 @@ app.add_middleware(
 app.include_router(system.router)
 app.include_router(dashboard.router)
 app.include_router(disputes.router)
+app.include_router(assistant.router)
 app.include_router(evidence.router)
 app.include_router(approvals.router)
 app.include_router(audit.router)
+app.include_router(fraud_intelligence.router)

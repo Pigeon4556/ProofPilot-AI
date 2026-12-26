@@ -40,11 +40,23 @@ class JsonStore:
             return json.load(fh)
 
     def _write_json_atomic(self, path: Path, payload: Any) -> None:
+        import os
+        import time
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = path.with_suffix(".tmp")
+        tmp_path = path.with_suffix(f".tmp.{os.getpid()}.{time.time_ns()}")
         with tmp_path.open("w", encoding="utf-8") as fh:
             json.dump(payload, fh, indent=2)
-        tmp_path.replace(path)
+        
+        # On Windows, background readers or file locks can momentarily conflict with replace(); retry briefly
+        max_retries = 5
+        for attempt in range(max_retries):
+            try:
+                tmp_path.replace(path)
+                return
+            except PermissionError:
+                if attempt == max_retries - 1:
+                    raise
+                time.sleep(0.05)
 
     # --- Independent read-only seed sources ---
 

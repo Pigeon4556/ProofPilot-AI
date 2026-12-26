@@ -189,9 +189,13 @@ def detect_conflicts(bundle: CaseBundle, promo_result: PromoVerificationResult) 
             ],
         )
 
-    # 6. Delivery proof vs Item Not Received claim
+    # 6. Delivery proof vs Item Not Received claim (requires authentic, non-synthetic verified carrier proof)
     has_delivery_proof_ev = any(
-        e.evidence_type == EvidenceType.DELIVERY_PROOF and e.structured_data.get("delivery_status") == "DELIVERED"
+        e.evidence_type == EvidenceType.DELIVERY_PROOF
+        and e.structured_data.get("delivery_status") == "DELIVERED"
+        and e.trust_level in ("HIGH", "MEDIUM")
+        and not e.structured_data.get("is_synthetic", False)
+        and e.structured_data.get("verification_status") != "UNVERIFIED"
         for e in ev_list
     )
     has_carrier_loss_ev = any(
@@ -200,7 +204,14 @@ def detect_conflicts(bundle: CaseBundle, promo_result: PromoVerificationResult) 
     )
     if d.dispute_type.value == "ITEM_NOT_RECEIVED":
         if has_delivery_proof_ev:
-            ev_pod = next(e for e in ev_list if e.evidence_type == EvidenceType.DELIVERY_PROOF)
+            ev_pod = next(
+                e for e in ev_list
+                if e.evidence_type == EvidenceType.DELIVERY_PROOF
+                and e.structured_data.get("delivery_status") == "DELIVERED"
+                and e.trust_level in ("HIGH", "MEDIUM")
+                and not e.structured_data.get("is_synthetic", False)
+                and e.structured_data.get("verification_status") != "UNVERIFIED"
+            )
             signed_by = ev_pod.structured_data.get("signed_by", "recipient")
             gps_m = ev_pod.structured_data.get("gps_distance_meters", "N/A")
             add(

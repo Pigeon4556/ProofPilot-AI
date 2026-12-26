@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Bot,
   CheckCircle2,
   CreditCard,
+  FileDown,
   FilePlus2,
+  GitCompare,
   History,
   Link2,
   MessageSquareQuote,
@@ -47,6 +50,10 @@ import { SourceEvidenceMatrix } from '../components/investigation/SourceEvidence
 import { HumanApprovalPanel } from '../components/investigation/HumanApprovalPanel'
 import { CitationChips } from '../components/investigation/CitationChips'
 import { SourceRecordModal } from '../components/investigation/SourceRecordModal'
+import { CaseAnalystChat } from '../components/investigation/CaseAnalystChat'
+import { InvestigationTimeline } from '../components/investigation/InvestigationTimeline'
+import { VersionComparisonModal } from '../components/investigation/VersionComparisonModal'
+import { RelatedDisputesCard } from '../components/investigation/RelatedDisputesCard'
 
 interface CaseDetailPageProps {
   disputeId: string
@@ -60,6 +67,9 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
   const [error, setError] = useState('')
   const [selectedVersion, setSelectedVersion] = useState<number | null>(null)
   const [showEvidenceModal, setShowEvidenceModal] = useState(false)
+  const [showCopilot, setShowCopilot] = useState(false)
+  const [showVersionComparison, setShowVersionComparison] = useState(false)
+  const [comparisonPair, setComparisonPair] = useState<[number, number]>([1, 1])
   const [inspectTarget, setInspectTarget] = useState<{
     title: string
     subtitle?: string
@@ -70,6 +80,7 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
     snapshot?: SourceSnapshot | null
   } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
   const load = async (selectLatest = false) => {
@@ -97,6 +108,18 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
   const showNotice = (msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast(null), 4500)
+  }
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true)
+    try {
+      await api.downloadReportPdf(disputeId)
+      showNotice('Investigation PDF report downloaded successfully.')
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : 'Failed to download report PDF')
+    } finally {
+      setDownloadingPdf(false)
+    }
   }
 
   const handleAddEvidence = async (payload: {
@@ -326,6 +349,33 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf || busy}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+            title="Download comprehensive PDF investigation report"
+          >
+            {downloadingPdf ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5 text-indigo-600" />
+            )}
+            <span>{downloadingPdf ? 'Generating PDF...' : 'Download Investigation Report'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCopilot((prev) => !prev)}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold shadow-sm transition',
+              showCopilot
+                ? 'bg-sky-600 text-white hover:bg-sky-700'
+                : 'border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
+            )}
+          >
+            <Bot className="h-3.5 w-3.5" />
+            <span>{showCopilot ? 'Close Copilot' : 'Ask Copilot'}</span>
+          </button>
+          <button
             onClick={handleReinvestigate}
             disabled={busy}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
@@ -366,6 +416,17 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
                 v{run.version} • {run.confidence_score}%
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setComparisonPair([1, investigations.length])
+                setShowVersionComparison(true)
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-mono text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition shadow-2xs"
+            >
+              <GitCompare className="h-3.5 w-3.5" />
+              Compare (v1 vs v{investigations.length})
+            </button>
           </div>
         </Card>
       )}
@@ -873,6 +934,34 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
         </Card>
       )}
 
+      {/* Cross-Dispute Fraud Intelligence & Related Cases */}
+      <RelatedDisputesCard
+        disputeId={dispute.dispute_id}
+        onInspectCitation={openCitation}
+      />
+
+      {/* Investigation Timeline & Reassessment History */}
+      <InvestigationTimeline
+        disputeId={dispute.dispute_id}
+        investigations={investigations}
+        onInspectCitation={openCitation}
+        onOpenVersionComparison={(v1, v2) => {
+          setComparisonPair([v1, v2])
+          setShowVersionComparison(true)
+        }}
+      />
+
+      {showVersionComparison && (
+        <VersionComparisonModal
+          disputeId={dispute.dispute_id}
+          investigations={investigations}
+          initialV1={comparisonPair[0]}
+          initialV2={comparisonPair[1]}
+          onClose={() => setShowVersionComparison(false)}
+          onInspectCitation={openCitation}
+        />
+      )}
+
       {showEvidenceModal && (
         <AddEvidenceModal
           disputeId={dispute.dispute_id}
@@ -894,6 +983,31 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
           snapshot={inspectTarget.snapshot}
           onClose={() => setInspectTarget(null)}
         />
+      )}
+
+      {/* Floating Copilot Re-open Button when collapsed */}
+      {!showCopilot && (
+        <button
+          type="button"
+          onClick={() => setShowCopilot(true)}
+          className="fixed bottom-6 right-6 z-30 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-xl shadow-sky-600/30 hover:scale-105 transition"
+        >
+          <Bot className="h-4 w-4" />
+          <span>Ask ProofPilot Copilot</span>
+        </button>
+      )}
+
+      {/* Sliding Copilot Drawer */}
+      {showCopilot && (
+        <div className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col bg-slate-900 shadow-2xl transition-all duration-300">
+          <CaseAnalystChat
+            disputeId={dispute.dispute_id}
+            detail={detail}
+            onInspectCitation={openCitation}
+            onClose={() => setShowCopilot(false)}
+            isDrawer
+          />
+        </div>
       )}
     </div>
   )

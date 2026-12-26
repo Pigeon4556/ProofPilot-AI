@@ -13,6 +13,7 @@ import { DisputesPage } from './pages/DisputesPage'
 import { CaseDetailPage } from './pages/CaseDetailPage'
 import { AuditLogPage } from './pages/AuditLogPage'
 import { SourcesPage } from './pages/SourcesPage'
+import { FraudIntelligencePage } from './pages/FraudIntelligencePage'
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard')
@@ -124,6 +125,8 @@ export function App() {
         />
       ) : activeTab === 'disputes' ? (
         <DisputesPage disputes={disputes} onSelectDispute={handleSelectDispute} />
+      ) : activeTab === 'fraud-intel' ? (
+        <FraudIntelligencePage onSelectDispute={handleSelectDispute} />
       ) : activeTab === 'audit' ? (
         <AuditLogPage logs={auditLogs} onSelectDispute={handleSelectDispute} />
       ) : activeTab === 'sources' && sources ? (

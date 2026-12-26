@@ -1,17 +1,28 @@
 import type {
+  AssistantChatRequest,
+  AssistantChatResponse,
   DashboardSummaryResponse,
   DisputeDetailResponse,
   DisputeRecord,
   DisputeStatus,
+  DisputeTimelineResponse,
   DisputeType,
+  DocumentAnalysisResponse,
   EvidenceItem,
   EvidenceType,
   HumanApprovalRecord,
   HumanDecisionType,
   InvestigationRun,
   AuditLogEntry,
+  FraudIntelligenceOverviewResponse,
+  FraudSignal,
+  FraudSignalType,
   RecommendationAction,
+  RelatedDisputesResponse,
+  SignalReviewStatus,
   SourcesResponse,
+  UpdateSignalStatusRequest,
+  VersionComparisonResponse,
 } from '../types'
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -89,6 +100,87 @@ export const api = {
   },
 
   getSources: () => request<SourcesResponse>('/api/sources'),
+
+  askAnalyst: (disputeId: string, payload: AssistantChatRequest) =>
+    request<AssistantChatResponse>(`/api/disputes/${disputeId}/assistant/chat`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  uploadEvidenceFile: async (disputeId: string, file: File): Promise<DocumentAnalysisResponse> => {
+    const formData = new FormData()
+    formData.append('file', file)
+    const res = await fetch(`/api/disputes/${disputeId}/upload-evidence`, {
+      method: 'POST',
+      body: formData,
+    })
+    if (!res.ok) {
+      const text = await res.text()
+      try {
+        const parsed = JSON.parse(text)
+        throw new Error(parsed.detail || text)
+      } catch {
+        throw new Error(text || `Upload failed with status ${res.status}`)
+      }
+    }
+    return res.json() as Promise<DocumentAnalysisResponse>
+  },
+
+  getTimeline: (disputeId: string) =>
+    request<DisputeTimelineResponse>(`/api/disputes/${disputeId}/timeline`),
+
+  compareVersions: (disputeId: string, v1: number, v2: number) =>
+    request<VersionComparisonResponse>(
+      `/api/disputes/${disputeId}/investigations/compare?v1=${v1}&v2=${v2}`,
+    ),
+
+  downloadReportPdf: async (disputeId: string): Promise<void> => {
+    const res = await fetch(`/api/disputes/${disputeId}/report/pdf`)
+    if (!res.ok) {
+      const text = await res.text()
+      try {
+        const parsed = JSON.parse(text)
+        throw new Error(parsed.detail || text)
+      } catch {
+        throw new Error(text || `Failed to download PDF (${res.status})`)
+      }
+    }
+    const blob = await res.blob()
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `proofpilot_investigation_${disputeId}.pdf`
+    document.body.appendChild(a)
+    a.click()
+    window.URL.revokeObjectURL(url)
+    document.body.removeChild(a)
+  },
+
+  getFraudOverview: () => request<FraudIntelligenceOverviewResponse>('/api/fraud-intelligence/overview'),
+
+  getFraudSignals: (params?: {
+    signal_type?: FraudSignalType | ''
+    severity?: string
+    review_status?: SignalReviewStatus | ''
+    dispute_id?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.signal_type) qs.set('signal_type', params.signal_type)
+    if (params?.severity) qs.set('severity', params.severity)
+    if (params?.review_status) qs.set('review_status', params.review_status)
+    if (params?.dispute_id) qs.set('dispute_id', params.dispute_id)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return request<FraudSignal[]>(`/api/fraud-intelligence/signals${suffix}`)
+  },
+
+  getRelatedDisputes: (disputeId: string) =>
+    request<RelatedDisputesResponse>(`/api/fraud-intelligence/disputes/${disputeId}/related`),
+
+  updateSignalStatus: (signalId: string, payload: UpdateSignalStatusRequest) =>
+    request<FraudSignal>(`/api/fraud-intelligence/signals/${signalId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   resetDemo: () => request<{ status: string; disputes: number }>('/api/system/reset', { method: 'POST' }),
 }

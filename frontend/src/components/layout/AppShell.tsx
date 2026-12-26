@@ -4,12 +4,13 @@ import {
   FileSearch,
   LayoutDashboard,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { cn } from '../../lib/format'
 
-export type NavTab = 'dashboard' | 'disputes' | 'audit' | 'sources'
+export type NavTab = 'dashboard' | 'disputes' | 'fraud-intel' | 'audit' | 'sources'
 
 interface AppShellProps {
   activeTab: NavTab
@@ -24,6 +25,7 @@ interface AppShellProps {
 const navItems: { id: NavTab; label: string; icon: typeof LayoutDashboard; description: string }[] = [
   { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard, description: 'KPIs & risk overview' },
   { id: 'disputes', label: 'Dispute Queue', icon: FileSearch, description: 'Investigate & approve' },
+  { id: 'fraud-intel', label: 'Fraud Intelligence', icon: ShieldAlert, description: 'Cross-dispute & patterns' },
   { id: 'audit', label: 'Audit Trail', icon: Activity, description: 'Revisions & approvals' },
   { id: 'sources', label: 'Data Sources', icon: Database, description: 'Mock JSON feeds' },
 ]

@@ -371,6 +371,8 @@ class AuditLogEntry(BaseModel):
         "REASSESSMENT_TRIGGERED",
         "HUMAN_APPROVAL",
         "SYSTEM_RESET",
+        "ASSISTANT_QUERY",
+        "EVIDENCE_UPLOADED",
     ]
     actor: str
     title: str
@@ -429,6 +431,47 @@ class DisputeDetailResponse(BaseModel):
 
 # --- Request Bodies ---
 
+class ExtractedFieldItem(BaseModel):
+    field_name: str
+    field_label: str
+    value: Any = None
+    confidence: int = Field(ge=0, le=100, default=85)
+    is_verified: bool = False
+    source_hint: str | None = None
+
+
+class ExtractedDocumentData(BaseModel):
+    suggested_evidence_type: EvidenceType
+    suggested_title: str
+    suggested_source_name: str
+    summary: str
+    transaction_id: str | None = None
+    tracking_number: str | None = None
+    merchant_name: str | None = None
+    invoice_number: str | None = None
+    total_amount: float | None = None
+    date: str | None = None
+    delivery_confirmed: bool | None = None
+    carrier_loss_confirmed: bool | None = None
+    confidence_score: int = Field(ge=0, le=100, default=80)
+    raw_text_snippet: str = ""
+    verification_status: Literal["VERIFIED", "NEEDS_REVIEW", "UNVERIFIED"] = "NEEDS_REVIEW"
+    fields: list[ExtractedFieldItem] = Field(default_factory=list)
+
+
+class DocumentAnalysisResponse(BaseModel):
+    upload_id: str
+    dispute_id: str
+    original_filename: str
+    stored_filename: str
+    file_size_bytes: int
+    content_type: str
+    sha256_checksum: str
+    uploaded_at: str
+    extracted_data: ExtractedDocumentData
+    analyst_review_required: bool = True
+
+
 class AddEvidenceRequest(BaseModel):
     evidence_type: EvidenceType
     title: str = Field(min_length=3, max_length=140)
@@ -438,6 +481,10 @@ class AddEvidenceRequest(BaseModel):
     structured_data: dict[str, Any] = Field(default_factory=dict)
     trust_level: Literal["LOW", "MEDIUM", "HIGH"] = "HIGH"
     auto_reinvestigate: bool = True
+    upload_id: str | None = None
+    original_filename: str | None = None
+    sha256_checksum: str | None = None
+    analyst_confirmed: bool | None = None
 
 
 class HumanApprovalRequest(BaseModel):
@@ -449,6 +496,31 @@ class HumanApprovalRequest(BaseModel):
     note: str = Field(min_length=5, max_length=1000)
 
 
+# --- Multi-Turn AI Analyst Assistant Models ---
+
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant", "system"]
+    content: str
+    timestamp: str | None = None
+    citations: list[SourceCitation] = Field(default_factory=list)
+
+
+class AssistantChatRequest(BaseModel):
+    messages: list[AssistantMessage] = Field(default_factory=list)
+    question: str = Field(min_length=1, max_length=1000)
+    analyst_id: str | None = Field(default=None, max_length=80)
+
+
+class AssistantChatResponse(BaseModel):
+    dispute_id: str
+    reply: str
+    citations: list[SourceCitation] = Field(default_factory=list)
+    suggested_followups: list[str] = Field(default_factory=list)
+    provider_telemetry: ProviderTelemetry = Field(default_factory=ProviderTelemetry)
+    human_approval_required: bool = True
+
+
+
 class DashboardSummaryResponse(BaseModel):
     kpis: dict[str, Any]
     status_breakdown: list[dict[str, Any]]
@@ -458,3 +530,189 @@ class DashboardSummaryResponse(BaseModel):
     priority_queue: list[DisputeRecord]
     recent_activity: list[AuditLogEntry]
     ai_provider_status: dict[str, Any]
+
+
+# --- Timeline & Investigation Version Comparison Models ---
+
+class TimelineActorType(str, Enum):
+    SYSTEM = "SYSTEM"
+    ANALYST = "ANALYST"
+    AI_AGENT = "AI_AGENT"
+    CUSTOMER = "CUSTOMER"
+
+
+class TimelineEvent(BaseModel):
+    event_id: str
+    dispute_id: str
+    event_type: str
+    timestamp: str
+    title: str
+    description: str
+    actor: str
+    actor_type: TimelineActorType = TimelineActorType.SYSTEM
+    related_evidence_ids: list[str] = Field(default_factory=list)
+    related_version: int | None = None
+    citations: list[SourceCitation] = Field(default_factory=list)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class DisputeTimelineResponse(BaseModel):
+    dispute_id: str
+    total_events: int
+    events: list[TimelineEvent]
+
+
+class ConflictDiffItem(BaseModel):
+    code: str
+    title: str
+    severity: str
+    status: Literal["RESOLVED", "NEW", "RETAINED"]
+    description: str
+    citations: list[SourceCitation] = Field(default_factory=list)
+
+
+class PatternDiffItem(BaseModel):
+    code: str
+    title: str
+    severity: str
+    status: Literal["RESOLVED", "NEW", "RETAINED"]
+    description: str
+    citations: list[SourceCitation] = Field(default_factory=list)
+
+
+class EvidenceDiffItem(BaseModel):
+    evidence_id: str
+    title: str
+    evidence_type: str
+    source_name: str
+    status: Literal["ADDED_IN_V2", "PRESENT_IN_BOTH", "REMOVED_IN_V2"]
+    trust_level: str
+    summary: str = ""
+
+
+class VersionComparisonResponse(BaseModel):
+    dispute_id: str
+    v1_version: int
+    v2_version: int
+    v1_created_at: str
+    v2_created_at: str
+    v1_triggered_by: str
+    v2_triggered_by: str
+    v1_provider: str
+    v2_provider: str
+
+    # Recommendation diff
+    v1_recommendation: RecommendationAction
+    v2_recommendation: RecommendationAction
+    recommendation_changed: bool
+
+    # Amount diff
+    v1_amount: float
+    v2_amount: float
+    amount_delta: float
+
+    # Confidence diff
+    v1_confidence: int
+    v2_confidence: int
+    confidence_delta: int
+    v1_confidence_label: str
+    v2_confidence_label: str
+
+    # Risk score diff
+    v1_risk_score: int
+    v2_risk_score: int
+    risk_score_delta: int
+
+    # Summary
+    summary: str
+    reassessment_cause: str | None = None
+
+    # Itemized Diffs
+    evidence_diff: list[EvidenceDiffItem] = Field(default_factory=list)
+    conflict_diff: list[ConflictDiffItem] = Field(default_factory=list)
+    pattern_diff: list[PatternDiffItem] = Field(default_factory=list)
+
+    # Citations
+    v1_citations: list[SourceCitation] = Field(default_factory=list)
+    v2_citations: list[SourceCitation] = Field(default_factory=list)
+    new_citations: list[SourceCitation] = Field(default_factory=list)
+    resolved_citations: list[SourceCitation] = Field(default_factory=list)
+
+    # Executive summaries
+    v1_summary: str
+    v2_summary: str
+
+
+# --- Fraud Intelligence & Cross-Dispute Pattern Models ---
+
+class FraudSignalType(str, Enum):
+    REPEAT_CLAIM_PATTERN = "REPEAT_CLAIM_PATTERN"
+    PROMO_ABUSE_PATTERN = "PROMO_ABUSE_PATTERN"
+    DUPLICATE_TRANSACTION = "DUPLICATE_TRANSACTION"
+    SHARED_DELIVERY_ADDRESS = "SHARED_DELIVERY_ADDRESS"
+    REPEATED_RECEIPT_TAMPERING = "REPEATED_RECEIPT_TAMPERING"
+    DELIVERY_EVIDENCE_ANOMALY = "DELIVERY_EVIDENCE_ANOMALY"
+    CROSS_ACCOUNT_PATTERN = "CROSS_ACCOUNT_PATTERN"
+
+
+class SignalReviewStatus(str, Enum):
+    PENDING_REVIEW = "PENDING_REVIEW"
+    INVESTIGATING = "INVESTIGATING"
+    CONFIRMED_LEAD = "CONFIRMED_LEAD"
+    DISMISSED_FALSE_POSITIVE = "DISMISSED_FALSE_POSITIVE"
+
+
+class FraudSignal(BaseModel):
+    signal_id: str
+    signal_type: FraudSignalType
+    severity: Severity
+    title: str
+    description: str
+    affected_dispute_ids: list[str] = Field(default_factory=list)
+    affected_customer_ids: list[str] = Field(default_factory=list)
+    related_evidence_ids: list[str] = Field(default_factory=list)
+    citations: list[SourceCitation] = Field(default_factory=list)
+    detection_rule: str
+    detected_at: str
+    confidence_score: int = Field(ge=0, le=100, default=85)
+    explanation: str
+    review_status: SignalReviewStatus = SignalReviewStatus.PENDING_REVIEW
+    reviewer_notes: str | None = None
+    shared_indicators: dict[str, Any] = Field(default_factory=dict)
+
+
+class FraudIntelligenceOverviewResponse(BaseModel):
+    total_disputes_analyzed: int
+    total_signals_detected: int
+    high_priority_signals_count: int
+    signal_type_breakdown: dict[str, int] = Field(default_factory=dict)
+    severity_breakdown: dict[str, int] = Field(default_factory=dict)
+    review_status_breakdown: dict[str, int] = Field(default_factory=dict)
+    affected_disputes_count: int
+    signals: list[FraudSignal] = Field(default_factory=list)
+
+
+class RelatedDisputeItem(BaseModel):
+    dispute_id: str
+    title: str
+    dispute_type: DisputeType
+    status: DisputeStatus
+    claimed_amount: float
+    customer_id: str
+    customer_name: str
+    merchant_name: str
+    opened_at: str
+
+
+class RelatedDisputesResponse(BaseModel):
+    dispute_id: str
+    related_dispute_ids: list[str] = Field(default_factory=list)
+    signals: list[FraudSignal] = Field(default_factory=list)
+    dispute_summaries: list[RelatedDisputeItem] = Field(default_factory=list)
+
+
+class UpdateSignalStatusRequest(BaseModel):
+    review_status: SignalReviewStatus
+    reviewer_notes: str | None = None
+
+

@@ -453,3 +453,229 @@ export interface SourcesResponse {
   customer_profiles: CustomerProfile[]
   merchant_logs: MerchantLog[]
 }
+
+export interface AssistantMessage {
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  timestamp?: string | null
+  citations?: SourceCitation[]
+}
+
+export interface AssistantChatRequest {
+  messages: AssistantMessage[]
+  question: string
+  analyst_id?: string | null
+}
+
+export interface AssistantChatResponse {
+  dispute_id: string
+  reply: string
+  citations: SourceCitation[]
+  suggested_followups: string[]
+  provider_telemetry: ProviderTelemetry
+  human_approval_required: boolean
+}
+
+export interface ExtractedFieldItem {
+  field_name: string
+  field_label: string
+  value?: unknown
+  confidence: number
+  is_verified: boolean
+  source_hint?: string | null
+}
+
+export interface ExtractedDocumentData {
+  suggested_evidence_type: EvidenceType
+  suggested_title: string
+  suggested_source_name: string
+  summary: string
+  transaction_id?: string | null
+  tracking_number?: string | null
+  merchant_name?: string | null
+  invoice_number?: string | null
+  total_amount?: number | null
+  date?: string | null
+  delivery_confirmed?: boolean | null
+  carrier_loss_confirmed?: boolean | null
+  confidence_score: number
+  raw_text_snippet: string
+  verification_status: 'VERIFIED' | 'NEEDS_REVIEW' | 'UNVERIFIED'
+  fields: ExtractedFieldItem[]
+}
+
+export interface DocumentAnalysisResponse {
+  upload_id: string
+  dispute_id: string
+  original_filename: string
+  stored_filename: string
+  file_size_bytes: number
+  content_type: string
+  sha256_checksum: string
+  uploaded_at: string
+  extracted_data: ExtractedDocumentData
+  analyst_review_required: boolean
+}
+
+// --- Timeline & Version History Types ---
+
+export type TimelineActorType = 'SYSTEM' | 'ANALYST' | 'AI_AGENT' | 'CUSTOMER'
+
+export interface TimelineEvent {
+  event_id: string
+  dispute_id: string
+  event_type: string
+  timestamp: string
+  title: string
+  description: string
+  actor: string
+  actor_type: TimelineActorType
+  related_evidence_ids: string[]
+  related_version?: number | null
+  citations: SourceCitation[]
+  metadata: Record<string, unknown>
+}
+
+export interface DisputeTimelineResponse {
+  dispute_id: string
+  total_events: number
+  events: TimelineEvent[]
+}
+
+export interface ConflictDiffItem {
+  code: string
+  title: string
+  severity: Severity
+  status: 'RESOLVED' | 'NEW' | 'RETAINED'
+  description: string
+  citations: SourceCitation[]
+}
+
+export interface PatternDiffItem {
+  code: string
+  title: string
+  severity: Severity
+  status: 'RESOLVED' | 'NEW' | 'RETAINED'
+  description: string
+  citations: SourceCitation[]
+}
+
+export interface EvidenceDiffItem {
+  evidence_id: string
+  title: string
+  evidence_type: string
+  source_name: string
+  status: 'ADDED_IN_V2' | 'PRESENT_IN_BOTH' | 'REMOVED_IN_V2'
+  trust_level: string
+  summary: string
+}
+
+export interface VersionComparisonResponse {
+  dispute_id: string
+  v1_version: number
+  v2_version: number
+  v1_created_at: string
+  v2_created_at: string
+  v1_triggered_by: string
+  v2_triggered_by: string
+  v1_provider: string
+  v2_provider: string
+  v1_recommendation: RecommendationAction
+  v2_recommendation: RecommendationAction
+  recommendation_changed: boolean
+  v1_amount: number
+  v2_amount: number
+  amount_delta: number
+  v1_confidence: number
+  v2_confidence: number
+  confidence_delta: number
+  v1_confidence_label: string
+  v2_confidence_label: string
+  v1_risk_score: number
+  v2_risk_score: number
+  risk_score_delta: number
+  summary: string
+  reassessment_cause?: string | null
+  evidence_diff: EvidenceDiffItem[]
+  conflict_diff: ConflictDiffItem[]
+  pattern_diff: PatternDiffItem[]
+  v1_citations: SourceCitation[]
+  v2_citations: SourceCitation[]
+  new_citations: SourceCitation[]
+  resolved_citations: SourceCitation[]
+  v1_summary: string
+  v2_summary: string
+}
+
+// --- Fraud Intelligence & Cross-Dispute Pattern Types ---
+
+export type FraudSignalType =
+  | 'REPEAT_CLAIM_PATTERN'
+  | 'PROMO_ABUSE_PATTERN'
+  | 'DUPLICATE_TRANSACTION'
+  | 'SHARED_DELIVERY_ADDRESS'
+  | 'REPEATED_RECEIPT_TAMPERING'
+  | 'DELIVERY_EVIDENCE_ANOMALY'
+  | 'CROSS_ACCOUNT_PATTERN'
+
+export type SignalReviewStatus =
+  | 'PENDING_REVIEW'
+  | 'INVESTIGATING'
+  | 'CONFIRMED_LEAD'
+  | 'DISMISSED_FALSE_POSITIVE'
+
+export interface FraudSignal {
+  signal_id: string
+  signal_type: FraudSignalType
+  severity: Severity
+  title: string
+  description: string
+  affected_dispute_ids: string[]
+  affected_customer_ids: string[]
+  related_evidence_ids: string[]
+  citations: SourceCitation[]
+  detection_rule: string
+  detected_at: string
+  confidence_score: number
+  explanation: string
+  review_status: SignalReviewStatus
+  reviewer_notes?: string | null
+  shared_indicators: Record<string, unknown>
+}
+
+export interface FraudIntelligenceOverviewResponse {
+  total_disputes_analyzed: number
+  total_signals_detected: number
+  high_priority_signals_count: number
+  signal_type_breakdown: Record<string, number>
+  severity_breakdown: Record<string, number>
+  review_status_breakdown: Record<string, number>
+  affected_disputes_count: number
+  signals: FraudSignal[]
+}
+
+export interface RelatedDisputeItem {
+  dispute_id: string
+  title: string
+  dispute_type: DisputeType
+  status: DisputeStatus
+  claimed_amount: number
+  customer_id: string
+  customer_name: string
+  merchant_name: string
+  opened_at: string
+}
+
+export interface RelatedDisputesResponse {
+  dispute_id: string
+  related_dispute_ids: string[]
+  signals: FraudSignal[]
+  dispute_summaries: RelatedDisputeItem[]
+}
+
+export interface UpdateSignalStatusRequest {
+  review_status: SignalReviewStatus
+  reviewer_notes?: string | null
+}
+
+
