@@ -34,6 +34,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.get("/", tags=["system"])
+@app.get("/health", tags=["system"])
+def root_health_check() -> dict[str, str]:
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "tagline": settings.app_tagline,
+        "env": settings.app_env,
+        "ai_provider": settings.ai_provider,
+    }
+
+
 app.include_router(system.router)
 app.include_router(dashboard.router)
 app.include_router(disputes.router)

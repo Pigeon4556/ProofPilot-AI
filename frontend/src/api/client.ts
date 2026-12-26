@@ -25,8 +25,15 @@ import type {
   VersionComparisonResponse,
 } from '../types'
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+
+export function buildUrl(path: string): string {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`
+  return API_BASE_URL ? `${API_BASE_URL}${cleanPath}` : cleanPath
+}
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(buildUrl(url), {
     headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
     ...options,
   })
@@ -110,7 +117,7 @@ export const api = {
   uploadEvidenceFile: async (disputeId: string, file: File): Promise<DocumentAnalysisResponse> => {
     const formData = new FormData()
     formData.append('file', file)
-    const res = await fetch(`/api/disputes/${disputeId}/upload-evidence`, {
+    const res = await fetch(buildUrl(`/api/disputes/${disputeId}/upload-evidence`), {
       method: 'POST',
       body: formData,
     })
@@ -135,7 +142,7 @@ export const api = {
     ),
 
   downloadReportPdf: async (disputeId: string): Promise<void> => {
-    const res = await fetch(`/api/disputes/${disputeId}/report/pdf`)
+    const res = await fetch(buildUrl(`/api/disputes/${disputeId}/report/pdf`))
     if (!res.ok) {
       const text = await res.text()
       try {
