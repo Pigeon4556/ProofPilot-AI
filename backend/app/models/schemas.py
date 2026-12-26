@@ -308,6 +308,21 @@ class InvestigationDiff(BaseModel):
     summary: str
 
 
+ProviderMode = Literal["LOCAL", "VERTEX_GEMINI", "VERTEX_GEMINI_FALLBACK"]
+
+
+class ProviderTelemetry(BaseModel):
+    provider_mode: ProviderMode = "LOCAL"
+    provider_name: str = "local-deterministic-v1"
+    model_name: str | None = None
+    project_id: str | None = None
+    location: str | None = None
+    fallback_used: bool = False
+    fallback_reason: str | None = None
+    latency_ms: int | None = None
+    validated_citation_count: int = 0
+
+
 class InvestigationRun(BaseModel):
     run_id: str
     dispute_id: str
@@ -315,6 +330,7 @@ class InvestigationRun(BaseModel):
     created_at: str
     triggered_by: str
     provider: str
+    provider_telemetry: ProviderTelemetry = Field(default_factory=ProviderTelemetry)
     recommendation: RecommendationAction
     recommended_amount: float
     confidence_score: int = Field(ge=0, le=100)

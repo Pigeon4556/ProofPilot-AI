@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     # AI provider: "local" (default deterministic offline) or "vertex_gemini" (Vertex AI + ADC)
     ai_provider: str = "local"
     google_cloud_project: str = "proofpilot-ai-518910"
-    google_cloud_location: str = "us-central1"
-    gemini_model: str = "gemini-2.5-flash"
+    google_cloud_location: str = "global"
+    gemini_model: str = "gemini-3.7-flash"
 
     # Safety & credit protection controls
     ai_fallback_to_local: bool = True

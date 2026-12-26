@@ -13,6 +13,7 @@ from app.models.schemas import (
     EvidenceType,
     InvestigationDiff,
     InvestigationRun,
+    ProviderTelemetry,
     SourceSnapshot,
     SuspiciousPattern,
 )
@@ -240,6 +241,8 @@ def run_investigation(
     dispute_id: str,
     triggered_by: str = "Initial Automated Investigation",
     event_type: str = "INVESTIGATION_RUN",
+    *,
+    force_local_ai: bool = False,
 ) -> InvestigationRun:
     bundle = collect_case_bundle(store, dispute_id)
     if not bundle:
@@ -261,17 +264,27 @@ def run_investigation(
     # Step 4: Recommendation & transparent confidence scoring
     scoring = compute_decision_and_confidence(bundle, promo_result, conflicts, patterns)
 
-    # Step 5: Pluggable AI synthesis (local deterministic engine today; Gemini ready later)
-    settings = get_settings()
-    ai_provider = get_ai_provider(
-        provider_name=settings.ai_provider,
-        api_key=settings.gemini_api_key,
-        model=settings.gemini_model,
+    # Step 5: Build independent source snapshots & authoritative Phase 1 citation allowlist
+    snapshots = _build_source_snapshots(bundle, conflicts, patterns)
+    recommendation_citations = dedupe_citations(
+        [c for cf in conflicts for c in cf.citations]
+        + [c for pat in patterns for c in pat.citations]
+        + [c for rc in promo_result.rule_checks for c in rc.citations]
+        + [c for fac in scoring.factors for c in fac.citations]
     )
+
+    # Step 6: Pluggable AI synthesis (LocalDeterministicProvider default; VertexGeminiProvider via ADC)
+    settings = get_settings()
+    ai_provider = get_ai_provider(settings=settings, force_local=force_local_ai)
     synthesis = ai_provider.synthesize(
         SynthesisInput(
             dispute=bundle.dispute,
             customer=bundle.customer,
+            transaction=bundle.transaction,
+            receipt=bundle.receipt,
+            merchant_log=bundle.merchant_log,
+            promo_offer=bundle.promo_offer,
+            secondary_promo_offer=bundle.secondary_promo_offer,
             recommendation=scoring.recommendation,
             recommended_amount=scoring.recommended_amount,
             confidence_score=scoring.confidence_score,
@@ -280,18 +293,23 @@ def run_investigation(
             conflicts=conflicts,
             patterns=patterns,
             evidence=bundle.evidence,
+            allowed_citations=recommendation_citations,
             version=new_version,
         )
     )
 
-    # Step 6: Build independent source snapshots, aggregate citations & optional diff
-    snapshots = _build_source_snapshots(bundle, conflicts, patterns)
-    recommendation_citations = dedupe_citations(
-        [c for cf in conflicts for c in cf.citations]
-        + [c for pat in patterns for c in pat.citations]
-        + [c for rc in promo_result.rule_checks for c in rc.citations]
-        + [c for fac in scoring.factors for c in fac.citations]
+    telemetry = ProviderTelemetry(
+        provider_mode=synthesis.provider_mode,
+        provider_name=synthesis.provider_name,
+        model_name=synthesis.model_name,
+        project_id=synthesis.project_id,
+        location=synthesis.location,
+        fallback_used=synthesis.fallback_used,
+        fallback_reason=synthesis.fallback_reason,
+        latency_ms=synthesis.latency_ms,
+        validated_citation_count=len(synthesis.cited_highlights),
     )
+
     diff = (
         _build_diff(
             previous=previous_run,
@@ -315,6 +333,7 @@ def run_investigation(
         created_at=now,
         triggered_by=triggered_by,
         provider=synthesis.provider_name,
+        provider_telemetry=telemetry,
         recommendation=scoring.recommendation,
         recommended_amount=scoring.recommended_amount,
         confidence_score=scoring.confidence_score,
@@ -369,6 +388,10 @@ def run_investigation(
                 "recommended_amount": scoring.recommended_amount,
                 "conflict_count": len(conflicts),
                 "pattern_count": len(patterns),
+                "provider_mode": telemetry.provider_mode,
+                "provider_name": telemetry.provider_name,
+                "fallback_used": telemetry.fallback_used,
+                "latency_ms": telemetry.latency_ms,
             },
         )
     )
@@ -377,7 +400,17 @@ def run_investigation(
 
 
 def ensure_initial_investigations(store: JsonStore) -> None:
-    """Populate initial v1 investigations for all seeded disputes on first startup."""
+    """
+    Populate initial v1 investigations for all seeded disputes on startup/reset.
+    Credit protection: uses LocalDeterministicProvider unless VERTEX_ENABLE_ON_SEED=true.
+    """
+    settings = get_settings()
+    force_local = not settings.vertex_enable_on_seed
     for dispute in store.get_disputes():
         if not store.get_investigations(dispute.dispute_id):
-            run_investigation(store, dispute.dispute_id, triggered_by="Initial Seed Analysis")
+            run_investigation(
+                store,
+                dispute.dispute_id,
+                triggered_by="Initial Seed Analysis",
+                force_local_ai=force_local,
+            )

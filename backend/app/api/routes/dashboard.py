@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from fastapi import APIRouter
 
+from app.ai.gemini_provider import is_vertex_provider_selected
 from app.config import get_settings
 from app.models.schemas import DashboardSummaryResponse, DisputeStatus
 from app.repositories.json_store import JsonStore
@@ -67,9 +68,23 @@ def get_dashboard_summary() -> DashboardSummaryResponse:
         priority_queue=priority_queue,
         recent_activity=audit_logs[:12],
         ai_provider_status={
-            "active_provider": "local-deterministic-v1" if settings.ai_provider != "gemini" else settings.gemini_model,
-            "mode": "LOCAL_OFFLINE" if settings.ai_provider != "gemini" else "GEMINI_STUB_FALLBACK",
-            "gemini_ready": True,
-            "cloud_billing_enabled": False,
+            "configured_provider": settings.ai_provider,
+            "active_provider": (
+                f"vertex-gemini:{settings.gemini_model}"
+                if is_vertex_provider_selected(settings.ai_provider)
+                else "local-deterministic-v1"
+            ),
+            "mode": (
+                "VERTEX_GEMINI"
+                if is_vertex_provider_selected(settings.ai_provider)
+                else "LOCAL"
+            ),
+            "project_id": settings.google_cloud_project or None,
+            "location": settings.google_cloud_location or None,
+            "model_name": settings.gemini_model,
+            "auth_method": "ADC" if is_vertex_provider_selected(settings.ai_provider) else "NONE_OFFLINE",
+            "fallback_to_local": settings.ai_fallback_to_local,
+            "vertex_enable_on_seed": settings.vertex_enable_on_seed,
+            "vertex_configured": bool(settings.google_cloud_project and settings.google_cloud_location),
         },
     )

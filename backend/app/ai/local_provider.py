@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from app.ai.base import SynthesisInput, SynthesisOutput
 from app.models.schemas import RecommendationAction
 
@@ -10,6 +12,7 @@ class LocalDeterministicProvider:
     name = "local-deterministic-v1"
 
     def synthesize(self, payload: SynthesisInput) -> SynthesisOutput:
+        t0 = time.perf_counter()
         d = payload.dispute
         rec = payload.recommendation
         amt = payload.recommended_amount
@@ -88,8 +91,17 @@ class LocalDeterministicProvider:
 
         points.append("Human-in-the-loop gate active: decision cannot be finalized without explicit analyst approval.")
 
+        latency_ms = max(0, int((time.perf_counter() - t0) * 1000))
         return SynthesisOutput(
             provider_name=self.name,
             executive_summary=summary_map[rec],
             rationale_points=points,
+            provider_mode="LOCAL",
+            model_name=None,
+            project_id=None,
+            location=None,
+            fallback_used=False,
+            fallback_reason=None,
+            latency_ms=latency_ms,
+            cited_highlights=list(payload.allowed_citations[:6]),
         )
