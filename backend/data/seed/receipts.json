@@ -1,0 +1,145 @@
+[
+  {
+    "receipt_id": "RCP-9041",
+    "order_id": "ORD-9041",
+    "merchant_id": "MER-01",
+    "merchant_name": "NovaGear Electronics",
+    "issued_at": "2026-12-18T14:21:55Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "NG-DOCK-01", "name": "USB-C Docking Station", "category": "electronics", "quantity": 1, "unit_price": 95.0, "returned": false },
+      { "sku": "NG-CBL-08", "name": "Braided Thunderbolt Cable", "category": "accessories", "quantity": 1, "unit_price": 25.0, "returned": false }
+    ],
+    "subtotal": 120.0,
+    "promo_code_shown": "WELCOME20",
+    "promo_discount_shown": 24.0,
+    "tax": 9.6,
+    "shipping": 0.0,
+    "canonical_total": 105.6,
+    "customer_submitted_total": 105.6,
+    "document_metadata": {
+      "hash_verified": true,
+      "edited_pdf_software": null,
+      "source": "merchant_checkout_receipt"
+    }
+  },
+  {
+    "receipt_id": "RCP-9042",
+    "order_id": "ORD-9042",
+    "merchant_id": "MER-02",
+    "merchant_name": "LumaStyle Apparel",
+    "issued_at": "2026-12-19T09:15:39Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "LS-COAT-12", "name": "Merino Wool Overcoat", "category": "apparel", "quantity": 1, "unit_price": 120.0, "returned": false },
+      { "sku": "LS-CARD-04", "name": "Leather Cardholder", "category": "accessories", "quantity": 1, "unit_price": 40.0, "returned": false }
+    ],
+    "subtotal": 160.0,
+    "promo_code_shown": "FLASH10",
+    "promo_discount_shown": 16.0,
+    "tax": 12.8,
+    "shipping": 0.0,
+    "canonical_total": 156.8,
+    "customer_submitted_total": 156.8,
+    "document_metadata": {
+      "hash_verified": true,
+      "edited_pdf_software": null,
+      "source": "merchant_checkout_receipt"
+    }
+  },
+  {
+    "receipt_id": "RCP-9043",
+    "order_id": "ORD-9043",
+    "merchant_id": "MER-03",
+    "merchant_name": "RoastCraft Home",
+    "issued_at": "2026-12-14T11:08:15Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "RC-GRND-09", "name": "Conical Burr Espresso Grinder", "category": "kitchen", "quantity": 1, "unit_price": 220.0, "returned": false }
+    ],
+    "subtotal": 220.0,
+    "promo_code_shown": "BREW15",
+    "promo_discount_shown": 33.0,
+    "tax": 14.96,
+    "shipping": 13.04,
+    "canonical_total": 215.0,
+    "customer_submitted_total": 215.0,
+    "document_metadata": {
+      "hash_verified": true,
+      "edited_pdf_software": null,
+      "source": "merchant_checkout_receipt"
+    }
+  },
+  {
+    "receipt_id": "RCP-9044",
+    "order_id": "ORD-9044",
+    "merchant_id": "MER-04",
+    "merchant_name": "CloudDesk Supplies",
+    "issued_at": "2026-12-21T16:04:02Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "CD-ARM-22", "name": "Ergonomic Dual Monitor Arm", "category": "office", "quantity": 1, "unit_price": 149.0, "returned": false }
+    ],
+    "subtotal": 149.0,
+    "promo_code_shown": null,
+    "promo_discount_shown": 0.0,
+    "tax": 0.0,
+    "shipping": 0.0,
+    "canonical_total": 149.0,
+    "customer_submitted_total": 149.0,
+    "document_metadata": {
+      "hash_verified": true,
+      "edited_pdf_software": null,
+      "source": "merchant_checkout_receipt"
+    }
+  },
+  {
+    "receipt_id": "RCP-9045",
+    "order_id": "ORD-9045",
+    "merchant_id": "MER-01",
+    "merchant_name": "NovaGear Electronics",
+    "issued_at": "2026-12-16T20:10:50Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "NG-HUB-05", "name": "Smart Home Hub Pro", "category": "electronics", "quantity": 1, "unit_price": 180.0, "returned": false }
+    ],
+    "subtotal": 180.0,
+    "promo_code_shown": "TECH10",
+    "promo_discount_shown": 18.0,
+    "tax": 12.96,
+    "shipping": 0.0,
+    "canonical_total": 174.96,
+    "customer_submitted_total": 359.96,
+    "document_metadata": {
+      "hash_verified": false,
+      "edited_pdf_software": "Canva PDF Editor v4.2",
+      "line_item_checksum_match": false,
+      "pdf_modified_after_order": true,
+      "source": "customer_uploaded_pdf"
+    }
+  },
+  {
+    "receipt_id": "RCP-9046",
+    "order_id": "ORD-9046",
+    "merchant_id": "MER-02",
+    "merchant_name": "LumaStyle Apparel",
+    "issued_at": "2026-12-10T18:44:40Z",
+    "currency": "USD",
+    "line_items": [
+      { "sku": "LS-SWTR-07", "name": "Cashmere Crewneck Sweater", "category": "apparel", "quantity": 1, "unit_price": 95.0, "returned": true },
+      { "sku": "LS-TRSR-03", "name": "Tailored Wool Trousers", "category": "apparel", "quantity": 1, "unit_price": 85.0, "returned": false }
+    ],
+    "subtotal": 180.0,
+    "promo_code_shown": "SAVE30",
+    "promo_discount_shown": 30.0,
+    "tax": 0.0,
+    "shipping": 0.0,
+    "canonical_total": 150.0,
+    "customer_submitted_total": 150.0,
+    "document_metadata": {
+      "hash_verified": true,
+      "edited_pdf_software": null,
+      "source": "merchant_checkout_receipt"
+    }
+  }
+]

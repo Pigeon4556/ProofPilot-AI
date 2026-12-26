@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Environment
+.env
+backend/.env
+
+# Runtime state (keep seed data tracked)
+backend/data/state/*.json
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# TypeScript cache
+tsconfig.tsbuildinfo
+*.tsbuildinfo

@@ -1,0 +1,170 @@
+[
+  {
+    "log_id": "LOG-7001",
+    "order_id": "ORD-9041",
+    "merchant_id": "MER-01",
+    "merchant_name": "NovaGear Electronics",
+    "order_placed_at": "2026-12-18T14:21:55Z",
+    "pos_recorded_total": 105.6,
+    "fulfillment_status": "DELIVERED",
+    "carrier": "Apex Parcel",
+    "tracking_number": "APX-3340912",
+    "delivery_status": "DELIVERED",
+    "last_scan_at": "2026-12-19T17:12:00Z",
+    "signature_captured": true,
+    "doorstep_photo": true,
+    "gps_distance_meters": 9,
+    "checkout_promo_validated": "WELCOME20",
+    "rejected_promo_reason": null,
+    "return_received": false,
+    "return_inspection_status": null,
+    "gateway_notes": [
+      "Promo batch sync timeout during capture — WELCOME20 (-$24.00) dropped from payment payload.",
+      "Merchant ERP invoice matches $105.60."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 0,
+      "ip_distance_km": 4
+    }
+  },
+  {
+    "log_id": "LOG-7002",
+    "order_id": "ORD-9042",
+    "merchant_id": "MER-02",
+    "merchant_name": "LumaStyle Apparel",
+    "order_placed_at": "2026-12-19T09:15:39Z",
+    "pos_recorded_total": 156.8,
+    "fulfillment_status": "DELIVERED",
+    "carrier": "SwiftDrop Express",
+    "tracking_number": "SDX-7712045",
+    "delivery_status": "DELIVERED",
+    "last_scan_at": "2026-12-20T16:40:00Z",
+    "signature_captured": true,
+    "doorstep_photo": false,
+    "gps_distance_meters": 18,
+    "checkout_promo_validated": "FLASH10",
+    "rejected_promo_reason": "HOLIDAY35 rejected at checkout: EXPIRED_ON_2026-11-30 and NOT_STACKABLE",
+    "return_received": false,
+    "return_inspection_status": null,
+    "gateway_notes": [
+      "Checkout promo engine applied FLASH10 (-$16.00).",
+      "Customer attempted 2 promo codes in one session; HOLIDAY35 rejected twice."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 1,
+      "ip_distance_km": 12
+    }
+  },
+  {
+    "log_id": "LOG-7003",
+    "order_id": "ORD-9043",
+    "merchant_id": "MER-03",
+    "merchant_name": "RoastCraft Home",
+    "order_placed_at": "2026-12-14T11:08:15Z",
+    "pos_recorded_total": 215.0,
+    "fulfillment_status": "IN_TRANSIT",
+    "carrier": "SwiftDrop Express",
+    "tracking_number": "SDX-8849201",
+    "delivery_status": "IN_TRANSIT_DELAYED",
+    "last_scan_at": "2026-12-17T06:40:00Z",
+    "signature_captured": false,
+    "doorstep_photo": false,
+    "gps_distance_meters": null,
+    "checkout_promo_validated": "BREW15",
+    "rejected_promo_reason": null,
+    "return_received": false,
+    "return_inspection_status": null,
+    "gateway_notes": [
+      "Carrier scan stalled at regional sorting depot for 5 days.",
+      "No proof of delivery or loss notice received yet."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 0,
+      "ip_distance_km": 15
+    }
+  },
+  {
+    "log_id": "LOG-7004",
+    "order_id": "ORD-9044",
+    "merchant_id": "MER-04",
+    "merchant_name": "CloudDesk Supplies",
+    "order_placed_at": "2026-12-21T16:04:02Z",
+    "pos_recorded_total": 149.0,
+    "fulfillment_status": "SHIPPED",
+    "carrier": "Apex Parcel",
+    "tracking_number": "APX-5508134",
+    "delivery_status": "IN_TRANSIT",
+    "last_scan_at": "2026-12-23T08:15:00Z",
+    "signature_captured": false,
+    "doorstep_photo": false,
+    "gps_distance_meters": null,
+    "checkout_promo_validated": null,
+    "rejected_promo_reason": null,
+    "return_received": false,
+    "return_inspection_status": null,
+    "gateway_notes": [
+      "Single order ID generated; no duplicate order record.",
+      "First 3DS session timed out creating temporary auth hold; second attempt captured cleanly."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 0,
+      "ip_distance_km": 2
+    }
+  },
+  {
+    "log_id": "LOG-7005",
+    "order_id": "ORD-9045",
+    "merchant_id": "MER-01",
+    "merchant_name": "NovaGear Electronics",
+    "order_placed_at": "2026-12-16T20:10:50Z",
+    "pos_recorded_total": 174.96,
+    "fulfillment_status": "DELIVERED",
+    "carrier": "Apex Parcel",
+    "tracking_number": "APX-6621908",
+    "delivery_status": "DELIVERED",
+    "last_scan_at": "2026-12-18T12:04:00Z",
+    "signature_captured": true,
+    "doorstep_photo": true,
+    "gps_distance_meters": 6,
+    "checkout_promo_validated": "TECH10",
+    "rejected_promo_reason": null,
+    "return_received": false,
+    "return_inspection_status": null,
+    "gateway_notes": [
+      "POS total ($174.96) and warehouse weight (1.1 kg) confirm single unit.",
+      "Submitted claim PDF total ($359.96) does not exist in merchant system."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 2,
+      "ip_distance_km": 420
+    }
+  },
+  {
+    "log_id": "LOG-7006",
+    "order_id": "ORD-9046",
+    "merchant_id": "MER-02",
+    "merchant_name": "LumaStyle Apparel",
+    "order_placed_at": "2026-12-10T18:44:40Z",
+    "pos_recorded_total": 150.0,
+    "fulfillment_status": "PARTIAL_RETURN",
+    "carrier": "SwiftDrop Express",
+    "tracking_number": "SDX-9903122",
+    "delivery_status": "RETURN_RECEIVED",
+    "last_scan_at": "2026-12-23T14:22:00Z",
+    "signature_captured": true,
+    "doorstep_photo": false,
+    "gps_distance_meters": null,
+    "checkout_promo_validated": "SAVE30",
+    "rejected_promo_reason": null,
+    "return_received": true,
+    "return_inspection_status": "PASSED_RESTOCKABLE",
+    "gateway_notes": [
+      "Cashmere Crewneck Sweater ($95.00) received and inspected OK.",
+      "Retained item Tailored Wool Trousers ($85.00) is below SAVE30 $150.00 minimum spend."
+    ],
+    "device_signals": {
+      "shared_device_accounts": 0,
+      "ip_distance_km": 7
+    }
+  }
+]

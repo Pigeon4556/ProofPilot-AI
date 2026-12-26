@@ -1,0 +1,96 @@
+[
+  {
+    "template_id": "TPL-DELIVERY-SIGNED",
+    "applicable_dispute_ids": ["DSP-1003"],
+    "label": "Carrier Signed Delivery Proof",
+    "description": "Attach verified SwiftDrop Express POD showing recipient signature, doorstep photo, and GPS match (12m).",
+    "impact_preview": "Creates direct contradiction with INR claim → likely shifts recommendation to REJECT_CLAIM with higher confidence.",
+    "evidence_type": "DELIVERY_PROOF",
+    "title": "SwiftDrop Express Signed Proof of Delivery (SDX-8849201)",
+    "source_name": "SwiftDrop Carrier API Feed",
+    "submitted_by": "Merchant Operations",
+    "summary": "Delayed batch sync uploaded final delivery proof: package signed by 'P. NAIR' at building concierge on Dec 21, 2026 14:18 UTC. Doorstep photo archived and GPS scan recorded 12m from billing address.",
+    "structured_data": {
+      "delivery_status": "DELIVERED",
+      "signature_captured": true,
+      "signed_by": "P. NAIR",
+      "doorstep_photo": true,
+      "gps_distance_meters": 12,
+      "delivered_at": "2026-12-21T14:18:00Z"
+    },
+    "trust_level": "HIGH"
+  },
+  {
+    "template_id": "TPL-CARRIER-LOST",
+    "applicable_dispute_ids": ["DSP-1003"],
+    "label": "Carrier Lost-in-Transit Notice",
+    "description": "Attach official carrier investigation confirming package SDX-8849201 was lost at the regional depot.",
+    "impact_preview": "Corroborates customer claim → likely flips recommendation to APPROVE_REFUND ($215.00) with high confidence.",
+    "evidence_type": "CARRIER_LOSS_NOTICE",
+    "title": "Official Carrier Loss Confirmation (Claim #SDX-LOSS-448)",
+    "source_name": "SwiftDrop Claims Desk",
+    "submitted_by": "Carrier Relations",
+    "summary": "SwiftDrop Express officially confirmed package SDX-8849201 was misplaced at the regional sorting facility and is non-recoverable. Merchant insurance reimbursement approved.",
+    "structured_data": {
+      "carrier_claim_id": "SDX-LOSS-448",
+      "package_lost": true,
+      "fault_party": "CARRIER",
+      "insured_value": 215.0
+    },
+    "trust_level": "HIGH"
+  },
+  {
+    "template_id": "TPL-AUTH-VOIDED",
+    "applicable_dispute_ids": ["DSP-1004"],
+    "label": "Bank Settlement Confirmation (Auth Voided)",
+    "description": "Attach acquiring bank confirmation showing the pending $149.00 retry hold has officially dropped off.",
+    "impact_preview": "Resolves duplicate-charge concern → likely shifts recommendation to REJECT_CLAIM (no refund needed).",
+    "evidence_type": "BANK_SETTLEMENT_PROOF",
+    "title": "Acquirer Void Confirmation for auth_cd_9044_retry",
+    "source_name": "Payment Acquirer Ledger",
+    "submitted_by": "Payments Ops",
+    "summary": "Authorization hold auth_cd_9044_retry ($149.00) was released and voided with zero settlement. Only one charge ($149.00) posted to Visa •••• 3119.",
+    "structured_data": {
+      "auth_hold_released": true,
+      "final_settled_count": 1,
+      "total_settled_amount": 149.0
+    },
+    "trust_level": "HIGH"
+  },
+  {
+    "template_id": "TPL-MERCHANT-ACK",
+    "applicable_dispute_ids": ["DSP-1001"],
+    "label": "Merchant Gateway Incident Log",
+    "description": "Attach merchant engineering ticket confirming WELCOME20 dropped on 42 orders during Dec 18 outage.",
+    "impact_preview": "Strengthens evidence chain → boosts confidence even higher for APPROVE_REFUND ($24.00).",
+    "evidence_type": "MERCHANT_STATEMENT",
+    "title": "NovaGear Incident INC-8841 Confirmation",
+    "source_name": "NovaGear Engineering Support",
+    "submitted_by": "Merchant Support",
+    "summary": "Engineering confirmed a 14-minute webhook outage on Dec 18 caused WELCOME20 discounts to drop during payment capture. ORD-9041 is verified as affected.",
+    "structured_data": {
+      "incident_id": "INC-8841",
+      "merchant_acknowledges_error": true,
+      "verified_refund_owed": 24.0
+    },
+    "trust_level": "HIGH"
+  },
+  {
+    "template_id": "TPL-FRAUD-LINK",
+    "applicable_dispute_ids": ["DSP-1005"],
+    "label": "External Fraud Ring Alert",
+    "description": "Attach consortium risk report linking the device hash to 3 prior altered-PDF disputes.",
+    "impact_preview": "Reinforces fraud signal → maximizes escalation confidence for human review.",
+    "evidence_type": "FRAUD_INTEL_REPORT",
+    "title": "Consortium Device Intelligence Match (#FR-2091)",
+    "source_name": "Trust Network Feed",
+    "submitted_by": "Fraud Intelligence",
+    "summary": "Device fingerprint associated with ORD-9045 matched 3 prior altered-receipt claims across partner electronics merchants in the last 45 days.",
+    "structured_data": {
+      "linked_altered_receipt_claims": 3,
+      "consortium_risk_level": "CRITICAL",
+      "recommended_block": true
+    },
+    "trust_level": "HIGH"
+  }
+]

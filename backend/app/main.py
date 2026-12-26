@@ -1,0 +1,42 @@
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes import approvals, audit, dashboard, disputes, evidence, system
+from app.config import get_settings
+from app.repositories.json_store import JsonStore
+from app.services.investigator import ensure_initial_investigations
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store = JsonStore()
+    ensure_initial_investigations(store)
+    yield
+
+
+settings = get_settings()
+
+app = FastAPI(
+    title=f"{settings.app_name} API",
+    description=f"{settings.app_tagline} — Local Dispute Investigation & Fraud Detection Platform",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(system.router)
+app.include_router(dashboard.router)
+app.include_router(disputes.router)
+app.include_router(evidence.router)
+app.include_router(approvals.router)
+app.include_router(audit.router)
