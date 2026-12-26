@@ -76,7 +76,19 @@ Use the **Reset Demo Data** button in the sidebar at any time to restore the cle
 
 ---
 
-## Future Integration Notes (Not Configured Yet)
+## Production Deployment & Storage Architecture Notes
 
-- **Gemini**: Install `google-genai`, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` in `backend/.env`, and implement the structured synthesis call in `backend/app/ai/gemini_provider.py`.
-- **Google Cloud Run**: Configure `PORT`, `CORS_ORIGINS`, and `AI_PROVIDER` environment variables and swap `JsonStore` for Firestore or Cloud SQL.
+ProofPilot AI is architected with clear boundaries between the API/reasoning layers and persistent storage. For production cloud deployment (e.g. Google Cloud Run or GKE):
+
+1. **AI Reasoning Provider**:
+   - Configured with `AI_PROVIDER=vertex`, `GEMINI_MODEL=gemini-3.8-flash`, `GOOGLE_CLOUD_PROJECT=proofpilot-ai-518910`, and `GOOGLE_CLOUD_LOCATION=global`.
+   - Authenticated automatically via Google Application Default Credentials (ADC) or attached Workload Identity service accounts.
+   - Deterministic offline fallback (`AI_FALLBACK_TO_LOCAL=true`) ensures continuous operation even during external network interruptions.
+
+2. **State & Database Storage Limitations**:
+   - *Current Local Mode*: Uses `JsonStore` with file-backed JSON in `backend/data/state/` for state persistence and seed resets.
+   - *Production Cloud Recommendation*: Migrate `JsonStore` repository layer to a managed database (such as Google Cloud SQL for PostgreSQL or Cloud Firestore) to support horizontal scaling, ACID transactions, and distributed worker access.
+
+3. **Uploaded Evidence File Storage Limitations**:
+   - *Current Local Mode*: Stores uploaded evidence files in local filesystem directory `backend/data/state/evidence_uploads/{dispute_id}/`.
+   - *Production Cloud Recommendation*: Mount or integrate a Google Cloud Storage (GCS) bucket (e.g. `gs://proofpilot-evidence-vault/{dispute_id}/`) with signed URLs and SSE-KMS encryption for durable, multi-region evidence document retention.

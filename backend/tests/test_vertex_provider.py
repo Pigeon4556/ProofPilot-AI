@@ -71,12 +71,62 @@ def _make_synthesis_input(dispute_id: str = "DSP-1001") -> SynthesisInput:
 
 
 class VertexGeminiOfflineTests(unittest.TestCase):
-    def test_default_provider_is_local(self) -> None:
-        cfg = Settings()
-        self.assertEqual(cfg.ai_provider, "local")
-        self.assertFalse(cfg.vertex_enable_on_seed)
-        provider = get_ai_provider(cfg)
-        self.assertIsInstance(provider, LocalDeterministicProvider)
+    def test_provider_selection_and_configuration(self) -> None:
+        cfg_vertex = Settings(
+            ai_provider="vertex",
+            google_cloud_project="proofpilot-ai-518910",
+            google_cloud_location="global",
+            gemini_model="gemini-3.8-flash",
+        )
+        self.assertEqual(cfg_vertex.ai_provider, "vertex")
+        self.assertEqual(cfg_vertex.google_cloud_project, "proofpilot-ai-518910")
+        self.assertEqual(cfg_vertex.google_cloud_location, "global")
+        self.assertEqual(cfg_vertex.gemini_model, "gemini-3.8-flash")
+        provider_vertex = get_ai_provider(cfg_vertex)
+        self.assertIsInstance(provider_vertex, VertexGeminiProvider)
+        self.assertEqual(provider_vertex.model, "gemini-3.8-flash")
+        self.assertEqual(provider_vertex.location, "global")
+
+        cfg_local = Settings(ai_provider="local")
+        provider_local = get_ai_provider(cfg_local)
+        self.assertIsInstance(provider_local, LocalDeterministicProvider)
+
+        # Force local override
+        forced = get_ai_provider(cfg_vertex, force_local=True)
+        self.assertIsInstance(forced, LocalDeterministicProvider)
+
+    def test_vertex_error_diagnostics_and_fallback(self) -> None:
+        from app.ai.gemini_provider import _format_vertex_error
+
+        # Auth error
+        class DefaultCredentialsError(Exception):
+            pass
+
+        auth_err = _format_vertex_error(DefaultCredentialsError("No credentials"), "proofpilot-ai-518910", "global", "gemini-3.8-flash")
+        self.assertIn("GCP Auth Error", auth_err)
+        self.assertIn("gcloud auth application-default login", auth_err)
+
+        # Permission error (403)
+        class PermissionDenied(Exception):
+            pass
+
+        perm_err = _format_vertex_error(PermissionDenied("403 Forbidden"), "proofpilot-ai-518910", "global", "gemini-3.8-flash")
+        self.assertIn("GCP Permission Error (403)", perm_err)
+        self.assertIn("roles/aiplatform.user", perm_err)
+
+        # Quota / Billing error (429)
+        class ResourceExhausted(Exception):
+            pass
+
+        quota_err = _format_vertex_error(ResourceExhausted("429 Quota Exceeded"), "proofpilot-ai-518910", "global", "gemini-3.8-flash")
+        self.assertIn("GCP Quota/Billing Error (429)", quota_err)
+
+        # Model Not Found (404)
+        class NotFound(Exception):
+            pass
+
+        model_err = _format_vertex_error(NotFound("404 Publisher model not found"), "proofpilot-ai-518910", "global", "gemini-unknown")
+        self.assertIn("GCP Model/Endpoint Error (404)", model_err)
 
     def test_valid_vertex_response_accepted_with_telemetry(self) -> None:
         payload = _make_synthesis_input("DSP-1001")
@@ -116,13 +166,14 @@ class VertexGeminiOfflineTests(unittest.TestCase):
         fake_client = FakeGenAIClient(ok_responder)
         provider = VertexGeminiProvider(
             project_id="proofpilot-ai-518910",
-            location="us-central1",
-            model="gemini-2.5-flash",
+            location="global",
+            model="gemini-3.8-flash",
             genai_client=fake_client,
         )
         out = provider.synthesize(payload)
         self.assertEqual(fake_client.models.call_count, 1)
         self.assertEqual(out.provider_mode, "VERTEX_GEMINI")
+        self.assertEqual(out.model_name, "gemini-3.8-flash")
         self.assertFalse(out.fallback_used)
         self.assertIsNone(out.fallback_reason)
         self.assertEqual(len(out.cited_highlights), 2)
@@ -153,7 +204,7 @@ class VertexGeminiOfflineTests(unittest.TestCase):
         fake_client = FakeGenAIClient(bad_cit_responder)
         provider = VertexGeminiProvider(
             project_id="proofpilot-ai-518910",
-            location="us-central1",
+            location="global",
             genai_client=fake_client,
         )
         out = provider.synthesize(payload)
@@ -188,7 +239,7 @@ class VertexGeminiOfflineTests(unittest.TestCase):
 
         provider = VertexGeminiProvider(
             project_id="proofpilot-ai-518910",
-            location="us-central1",
+            location="global",
             genai_client=FakeGenAIClient(fabricated_prose_responder),
         )
         out = provider.synthesize(payload)
@@ -218,7 +269,7 @@ class VertexGeminiOfflineTests(unittest.TestCase):
 
         provider = VertexGeminiProvider(
             project_id="proofpilot-ai-518910",
-            location="us-central1",
+            location="global",
             genai_client=FakeGenAIClient(override_attempt_responder),
         )
         out = provider.synthesize(payload)
@@ -237,14 +288,14 @@ class VertexGeminiOfflineTests(unittest.TestCase):
         fake_client = FakeGenAIClient(failing_responder)
         provider = VertexGeminiProvider(
             project_id="proofpilot-ai-518910",
-            location="us-central1",
+            location="global",
             genai_client=fake_client,
         )
         out = provider.synthesize(payload)
         self.assertEqual(fake_client.models.call_count, 1)  # Strictly 1 attempt
         self.assertEqual(out.provider_mode, "VERTEX_GEMINI_FALLBACK")
         self.assertTrue(out.fallback_used)
-        self.assertIn("TimeoutError", out.fallback_reason or "")
+        self.assertIn("Timeout", out.fallback_reason or "")
 
     def test_seed_and_reset_force_local_provider_even_when_vertex_configured(self) -> None:
         store = JsonStore()

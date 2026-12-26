@@ -147,7 +147,7 @@ def add_evidence_and_reassess(
             audit_id=f"AUD-{uuid4().hex[:8].upper()}",
             timestamp=now,
             dispute_id=dispute_id,
-            event_type="EVIDENCE_ADDED",
+            event_type="EVIDENCE_CONFIRMED" if payload.analyst_confirmed else "EVIDENCE_ADDED",
             actor=payload.submitted_by,
             title=f"New evidence attached: {payload.title}",
             detail=f"Source: {payload.source_name} ({payload.evidence_type.value}). {payload.summary}",

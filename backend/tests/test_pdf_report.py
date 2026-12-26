@@ -179,7 +179,8 @@ class TestPdfReportGeneration(unittest.TestCase):
             structured_data={"carrier_status": "LOST_IN_TRANSIT", "claim_settled": True},
             trust_level="HIGH",
         )
-        self.client.post("/api/disputes/DSP-1003/evidence", json=add_ev.model_dump())
+        res = self.client.post("/api/disputes/DSP-1003/evidence", json=add_ev.model_dump(mode="json"))
+        self.assertEqual(res.status_code, 200)
 
         # Verify 2 versions exist
         invs = self.store.get_investigations("DSP-1003")
@@ -231,7 +232,7 @@ class TestPdfReportGeneration(unittest.TestCase):
             reviewer_role="Senior Dispute Lead",
             note="Verified promo math and carrier log discrepancy.",
         )
-        app_resp = self.client.post("/api/disputes/DSP-1001/approve", json=approval_req.model_dump())
+        app_resp = self.client.post("/api/disputes/DSP-1001/approve", json=approval_req.model_dump(mode="json"))
         self.assertEqual(app_resp.status_code, 200)
 
         # 3. After approval -> Reviewer information in report

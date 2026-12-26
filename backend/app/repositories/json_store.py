@@ -34,10 +34,18 @@ class JsonStore:
     # --- Low-level helpers ---
 
     def _read_json(self, path: Path, default: Any = None) -> Any:
+        import time
         if not path.exists():
             return default if default is not None else []
-        with path.open("r", encoding="utf-8") as fh:
-            return json.load(fh)
+        max_retries = 5
+        for attempt in range(max_retries):
+            try:
+                with path.open("r", encoding="utf-8") as fh:
+                    return json.load(fh)
+            except (PermissionError, json.JSONDecodeError):
+                if attempt == max_retries - 1:
+                    raise
+                time.sleep(0.05)
 
     def _write_json_atomic(self, path: Path, payload: Any) -> None:
         import os
@@ -208,11 +216,19 @@ class JsonStore:
             self._write_json_atomic(self._state_path("audit_log.json"), raw)
 
     def reset_state(self) -> None:
+        import time
         with self._lock:
             for filename in ["disputes.json", "evidence.json", "investigations.json", "approvals.json", "audit_log.json"]:
                 path = self._state_path(filename)
                 if path.exists():
-                    path.unlink()
+                    for attempt in range(5):
+                        try:
+                            path.unlink(missing_ok=True)
+                            break
+                        except PermissionError:
+                            if attempt == 4:
+                                break
+                            time.sleep(0.05)
             seed_data = self._read_json(self.seed_dir / "disputes.json", [])
             self._write_json_atomic(self._state_path("disputes.json"), seed_data)
 

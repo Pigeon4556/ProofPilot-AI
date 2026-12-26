@@ -368,6 +368,7 @@ class AuditLogEntry(BaseModel):
     event_type: Literal[
         "INVESTIGATION_RUN",
         "EVIDENCE_ADDED",
+        "EVIDENCE_CONFIRMED",
         "REASSESSMENT_TRIGGERED",
         "HUMAN_APPROVAL",
         "SYSTEM_RESET",

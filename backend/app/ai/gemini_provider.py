@@ -377,6 +377,54 @@ def validate_assistant_citations(
     return validated
 
 
+def _format_vertex_error(exc: Exception, project_id: str, location: str, model: str) -> str:
+    """Classify Vertex AI and Google Cloud errors into clear, actionable diagnostic messages."""
+    exc_type = type(exc).__name__
+    exc_msg = str(exc)
+
+    # 1. Authentication & ADC errors
+    if "DefaultCredentialsError" in exc_type or "GoogleAuthError" in exc_type or "credentials" in exc_msg.lower():
+        return (
+            f"GCP Auth Error ({exc_type}): Application Default Credentials not configured. "
+            f"Run 'gcloud auth application-default login' to authenticate project '{project_id}'."
+        )
+
+    # 2. IAM & Permission errors (403)
+    if "PermissionDenied" in exc_type or "403" in exc_msg or "permission" in exc_msg.lower():
+        return (
+            f"GCP Permission Error (403): Project '{project_id}' lacks Vertex AI permissions. "
+            f"Ensure Vertex AI API is enabled and roles/aiplatform.user is assigned to your active account."
+        )
+
+    # 3. Quota & Rate limit / Billing errors (429)
+    if "ResourceExhausted" in exc_type or "429" in exc_msg or "quota" in exc_msg.lower():
+        return (
+            f"GCP Quota/Billing Error (429): Vertex AI rate limit or credit quota exhausted on project '{project_id}'. "
+            f"Check billing status in Google Cloud Console."
+        )
+
+    # 4. Model or Endpoint Not Found (404)
+    if "NotFound" in exc_type or "404" in exc_msg or "not found" in exc_msg.lower():
+        return (
+            f"GCP Model/Endpoint Error (404): Model '{model}' not found in region '{location}' "
+            f"for project '{project_id}'. Verify model availability."
+        )
+
+    # 5. Timeout & Deadline Exceeded (504)
+    if "DeadlineExceeded" in exc_type or "TimeoutError" in exc_type or "timeout" in exc_msg.lower():
+        return f"GCP Timeout Error (504): Vertex AI endpoint timed out while querying '{model}'."
+
+    # 6. Billing / Precondition errors (400)
+    if "FailedPrecondition" in exc_type or "precondition" in exc_msg.lower() or "billing" in exc_msg.lower():
+        return (
+            f"GCP Precondition/Billing Error: Vertex AI API or Cloud Billing not active on project '{project_id}'. "
+            f"Ensure billing is linked to '{project_id}'."
+        )
+
+    # 7. Internal validation or fallback errors
+    return f"{exc_type}: {exc_msg}"
+
+
 class VertexGeminiProvider:
     """
     Production-ready Vertex AI Gemini synthesis provider authenticated exclusively via
@@ -392,9 +440,9 @@ class VertexGeminiProvider:
     def __init__(
         self,
         project_id: str,
-        location: str = "us-central1",
-        model: str = "gemini-2.5-flash",
-        timeout_seconds: float = 15.0,
+        location: str = "global",
+        model: str = "gemini-3.8-flash",
+        timeout_seconds: float = 30.0,
         max_output_tokens: int = 1024,
         temperature: float = 0.1,
         fallback_to_local: bool = True,
@@ -517,7 +565,7 @@ class VertexGeminiProvider:
 
         except Exception as exc:
             elapsed_ms = max(1, int((time.perf_counter() - t0) * 1000))
-            reason = f"{type(exc).__name__}: {exc}"
+            reason = _format_vertex_error(exc, self.project_id, self.location, self.model)
             logger.warning("VertexGeminiProvider fallback triggered on %s: %s", payload.dispute.dispute_id, reason)
             return self._fallback_output(payload, reason=reason, elapsed_ms=elapsed_ms)
 
@@ -598,13 +646,20 @@ class VertexGeminiProvider:
 
         except Exception as exc:
             elapsed_ms = max(1, int((time.perf_counter() - t0) * 1000))
-            reason = f"{type(exc).__name__}: {exc}"
+            reason = _format_vertex_error(exc, self.project_id, self.location, self.model)
             logger.warning("VertexGeminiProvider assistant fallback triggered on %s: %s", payload.dispute.dispute_id, reason)
             return self._fallback_assistant_output(payload, reason=reason, elapsed_ms=elapsed_ms)
 
 
 def is_vertex_provider_selected(provider_name: str) -> bool:
-    return provider_name.strip().lower() in ("vertex_gemini", "vertex", "gemini")
+    return provider_name.strip().lower() in (
+        "vertex",
+        "vertex_gemini",
+        "vertex-gemini",
+        "gemini",
+        "vertex_ai",
+        "vertexai",
+    )
 
 
 def get_ai_provider(

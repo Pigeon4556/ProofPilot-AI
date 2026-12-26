@@ -249,7 +249,7 @@ class TestDocumentUploadAndAnalysis(unittest.TestCase):
 
         # Audit logs verify attachment
         logs = self.store.get_audit_logs("DSP-1001")
-        evidence_added_logs = [l for l in logs if l.event_type == "EVIDENCE_ADDED"]
+        evidence_added_logs = [l for l in logs if l.event_type in ("EVIDENCE_ADDED", "EVIDENCE_CONFIRMED")]
         self.assertTrue(len(evidence_added_logs) > 0)
         self.assertEqual(
             evidence_added_logs[0].metadata.get("upload_id"),
