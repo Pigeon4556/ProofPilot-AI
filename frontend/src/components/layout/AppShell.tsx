@@ -108,11 +108,11 @@ export function AppShell({
                 Reasoning Engine
               </div>
               <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                LOCAL
+                LOCAL + VERTEX
               </span>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-              Deterministic multi-source proof engine active. Gemini adapter ready for GCP credits.
+              Deterministic proof engine active by default. Vertex AI Gemini (ADC) integrated with strict citation guardrails.
             </p>
           </div>
 

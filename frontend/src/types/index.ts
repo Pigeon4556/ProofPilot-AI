@@ -285,6 +285,20 @@ export interface InvestigationDiff {
   summary: string
 }
 
+export type ProviderMode = 'LOCAL' | 'VERTEX_GEMINI' | 'VERTEX_GEMINI_FALLBACK'
+
+export interface ProviderTelemetry {
+  provider_mode: ProviderMode
+  provider_name: string
+  model_name?: string | null
+  project_id?: string | null
+  location?: string | null
+  fallback_used: boolean
+  fallback_reason?: string | null
+  latency_ms?: number | null
+  validated_citation_count: number
+}
+
 export interface InvestigationRun {
   run_id: string
   dispute_id: string
@@ -292,6 +306,7 @@ export interface InvestigationRun {
   created_at: string
   triggered_by: string
   provider: string
+  provider_telemetry?: ProviderTelemetry
   recommendation: RecommendationAction
   recommended_amount: number
   confidence_score: number
@@ -407,10 +422,16 @@ export interface DashboardSummaryResponse {
   priority_queue: DisputeRecord[]
   recent_activity: AuditLogEntry[]
   ai_provider_status: {
+    configured_provider?: string
     active_provider: string
     mode: string
-    gemini_ready: boolean
-    cloud_billing_enabled: boolean
+    project_id?: string | null
+    location?: string | null
+    model_name?: string
+    auth_method?: string
+    fallback_to_local?: boolean
+    vertex_enable_on_seed?: boolean
+    vertex_configured?: boolean
   }
 }
 

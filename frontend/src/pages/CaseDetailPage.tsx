@@ -381,8 +381,35 @@ export function CaseDetailPage({ disputeId, onBack, onDataChanged }: CaseDetailP
           <SectionHeader
             icon={<Sparkles className="h-4 w-4 text-indigo-600" />}
             title={`Agent Recommendation (v${activeRun.version})`}
-            subtitle={`Provider: ${activeRun.provider} • ${formatDateTime(activeRun.created_at)}`}
-            action={<RecommendationBadge action={activeRun.recommendation} />}
+            subtitle={`Provider: ${activeRun.provider} • ${formatDateTime(activeRun.created_at)}${
+              activeRun.provider_telemetry?.latency_ms != null
+                ? ` • ${activeRun.provider_telemetry.latency_ms}ms`
+                : ''
+            }`}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                {activeRun.provider_telemetry && (
+                  <span
+                    title={
+                      activeRun.provider_telemetry.fallback_reason
+                        ? `Fallback reason: ${activeRun.provider_telemetry.fallback_reason}`
+                        : `Mode: ${activeRun.provider_telemetry.provider_mode}`
+                    }
+                    className={cn(
+                      'rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ring-1 ring-inset',
+                      activeRun.provider_telemetry.provider_mode === 'VERTEX_GEMINI'
+                        ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
+                        : activeRun.provider_telemetry.provider_mode === 'VERTEX_GEMINI_FALLBACK'
+                        ? 'bg-amber-50 text-amber-800 ring-amber-300'
+                        : 'bg-slate-100 text-slate-700 ring-slate-200',
+                    )}
+                  >
+                    {activeRun.provider_telemetry.provider_mode}
+                  </span>
+                )}
+                <RecommendationBadge action={activeRun.recommendation} />
+              </div>
+            }
           />
           <div className="space-y-5 p-5">
             <div className="grid gap-4 sm:grid-cols-3">
