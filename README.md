@@ -1,289 +1,231 @@
 # ProofPilot AI
 
-> **"Every Claim Deserves Proof."**
+### GDG Peshawar BuildSprint 2026
 
-An AI-powered dispute investigation and fraud detection platform built for the **Trust and Support** category.
+**AI-Powered Dispute Investigation and Resolution Platform**
 
-ProofPilot AI cross-references multiple independent data sources to investigate customer-merchant disputes, verify itemized bills against promotional offer terms, surface conflicts and suspicious patterns, produce explainable confidence-scored recommendations, **reconsider decisions when new evidence arrives**, and **enforce human-in-the-loop approval** before any outcome is finalized.
-
----
+ProofPilot AI is an intelligent dispute investigation platform that helps businesses analyze payment disputes, evaluate evidence, detect suspicious activity, and recommend appropriate resolutions. It combines transaction data, refund policies, promotional rules, and supporting evidence to produce explainable dispute decisions.
 
 ## Live Application
 
-- **Live Frontend:** https://proofpilot-ai.uzairkh4556.workers.dev
+- **Live App:** https://proofpilot-ai.uzairkh4556.workers.dev
 - **Backend API:** https://proofpilot-backend-wkdaj734oa-uc.a.run.app
 - **GitHub Repository:** https://github.com/Pigeon4556/ProofPilot-AI
 
----
+## Key Features
 
-## Key Capabilities
+- **AI-Assisted Investigation:** Analyzes dispute information and supporting evidence.
+- **Evidence Evaluation:** Reviews uploaded evidence and identifies inconsistencies.
+- **Fraud Detection:** Identifies suspicious transaction patterns and potential fraud indicators.
+- **Policy Validation:** Checks refund eligibility and promotional discount rules.
+- **Explainable Decisions:** Provides reasons supporting recommended dispute outcomes.
+- **Evidence Management:** Allows additional evidence to be submitted and reassessed.
+- **Audit Trail:** Maintains investigation and decision information.
+- **Demo Data Reset:** Allows users to reset demonstration scenarios.
 
-1. **Multi-Source Dispute Investigation** — Queries separate mock JSON source stores (`transactions`, `receipts`, `promo_offers`, `merchant_logs`, `customer_profiles`) rather than a single flattened object.
+## Technology Stack
 
-2. **Bill vs. Promotional Offer Verification** — Rule-by-rule checks for validity dates, active status, participating merchant, eligible categories, minimum spend, discount caps, non-stacking rules, and partial-return clawback math.
+### Frontend
+- React
+- TypeScript
+- Vite
+- Cloudflare Workers
 
-3. **Conflict & Fraud Pattern Detection** — Flags bill-vs-charge mismatches, tampered invoice PDF metadata, duplicate pending auth holds, dispute velocity, shared device clusters, IP distance anomalies, and delivery contradictions.
+### Backend
+- Python
+- FastAPI
+- Uvicorn
+- Google Cloud Run
 
-4. **Explainable Recommendations & Confidence Scoring** — Every recommendation shows its exact weighted confidence factor breakdown and source citations.
-
-5. **Dynamic Reassessment (`v1 → v2 → v3`)** — Attach new evidence, including one-click demo presets, to re-run the investigation and inspect a live **Before vs. After Diff** showing recommendation shifts, confidence changes, payout changes, and resolved or new conflicts.
-
-6. **Human-in-the-Loop Approval Gate** — No decision is auto-finalized. Analysts explicitly approve, override, request information, or escalate with mandatory rationale logged to an audit trail.
-
----
+### AI and Cloud
+- Google Cloud Platform
+- Vertex AI configuration for Gemini
+- Google Cloud Run
+- Cloudflare Workers
 
 ## Architecture
 
-### Technology Stack
+ProofPilot AI uses a frontend-backend architecture.
 
-| Layer | Technology |
+1. The React frontend provides the dispute investigation dashboard and user interface.
+2. The frontend communicates with the FastAPI backend through API requests.
+3. The backend processes dispute records, transaction information, policies, and uploaded evidence.
+4. The investigation logic evaluates the available information and produces recommended outcomes.
+5. Results are returned to the frontend for review.
+
+### Deployment
+
+- Frontend: Cloudflare Workers
+- Backend: Google Cloud Run
+- AI configuration: Google Vertex AI Gemini
+
+## Dispute Resolution Outcomes
+
+The platform supports the following outcomes:
+
+| Outcome | Description |
 |---|---|
-| Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS |
-| Charts | Recharts |
-| Icons | Lucide Icons |
-| Backend | Python 3.12, FastAPI |
-| Data Validation | Pydantic v2 |
-| AI Architecture | Pluggable AI Provider |
-| Frontend Hosting | Cloudflare Workers |
-| Backend Hosting | Google Cloud Run |
-| AI Platform Configuration | Google Vertex AI |
+| APPROVE_REFUND | Approves an eligible refund |
+| REJECT_CLAIM | Rejects an unsupported or invalid claim |
+| REQUEST_MORE_EVIDENCE | Requests additional supporting information |
+| PARTIAL_REFUND | Approves a partial refund |
+| ESCALATE_FRAUD_REVIEW | Escalates suspicious cases for further investigation |
 
-### Project Structure
+## Test Scenario Results
 
-```text
-ProofPilot-AI/
-├── frontend/
-│   ├── src/
-│   │   ├── api/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   └── ...
-│   ├── public/
-│   └── ...
-│
-├── backend/
-│   ├── app/
-│   │   ├── ai/
-│   │   ├── services/
-│   │   └── main.py
-│   │
-│   ├── data/
-│   │   ├── seed/
-│   │   └── state/
-│   │
-│   ├── Dockerfile
-│   ├── .dockerignore
-│   └── requirements.txt
-│
-└── README.mdfor durable, multi-region evidence document retention.
+The following scenarios demonstrate the application's dispute investigation capabilities.
 
-Backend Components
-- data/seed/ — Independent read-only JSON datasets used for investigation scenarios.
-- data/state/ — Local runtime persistence and demo reset functionality.
-- app/ai/ — Pluggable AI provider architecture.
-- app/services/ — Promotional offer verifier, conflict detector, pattern detector, recommendation scorer, reassessment diff engine, and approval workflows.
-Deployment Architecture
-                  USER
-                    |
-                    v
-          CLOUDFLARE WORKERS
-             React Frontend
-                    |
-               HTTPS API
-                    |
-                    v
-           GOOGLE CLOUD RUN
-              FastAPI API
-                    |
-                    v
-          INVESTIGATION SERVICES
-                    |
-          +---------+---------+
-          |                   |
-          v                   v
-     JSON DATA STORES    AI PROVIDER LAYER
-                              |
-                              v
-                      AI INTEGRATION
+### DSP-1002: Invalid Promotional Discount
 
+**Scenario:** An expired `HOLIDAY35` coupon was combined with a non-stackable `FLASH10` discount.
 
-The frontend and backend are deployed independently. The frontend communicates with the FastAPI backend using the configured API base URL.
-AI Provider Architecture
-ProofPilot AI uses a pluggable AI provider architecture to separate investigation logic from AI service integration.
+**Expected Result:** `REJECT_CLAIM`
 
-The deterministic reasoning provider supports predictable investigation outcomes and repeatable demonstration scenarios.
+**Actual Result:** Claim rejected. The promotional discount conditions were invalid.
 
-The backend also contains a Gemini provider integration point for Google Vertex AI.
-Vertex AI Configuration
-The Google Cloud configuration used for the project includes:
-- Google Cloud Project: proofpilot-ai-518910
-- Model configured: gemini-3.8-flash
-- Location: global
-- Platform: Google Vertex AI
-The configured provider and the provider actually active in the deployed application should be distinguished. AI provider selection depends on the backend runtime configuration.
-Reliability and Fallback
-A deterministic local reasoning provider can support repeatable investigation workflows when external AI services are unavailable, subject to the configured provider and fallback behavior.
-Quick Start (Windows PowerShell)
-Prerequisites
-- Python 3.12
+### DSP-1003: Item Not Received
+
+**Scenario:** A customer reported that an item was not received, while shipment tracking had stalled.
+
+**Investigation Results:**
+1. Initially requested additional evidence.
+2. Signed Delivery Proof was submitted, resulting in rejection of the claim.
+3. Carrier Loss Notice was subsequently submitted.
+4. The system approved a refund of **$215**.
+
+**Outcome:** `APPROVE_REFUND`
+
+### DSP-1004: Duplicate Charge
+
+**Scenario:** The transaction records showed one settled payment and one pending 3DS authorization hold.
+
+**Expected Result:** `REQUEST_MORE_EVIDENCE`
+
+**Actual Result:** Additional evidence was requested rather than immediately treating the pending authorization as a completed duplicate charge.
+
+### DSP-1005: Suspicious Invoice
+
+**Scenario:** An altered PDF invoice exceeded the transaction ledger and POS records. Additional transaction velocity indicators were also present.
+
+**Expected Result:** `ESCALATE_FRAUD_REVIEW`
+
+**Actual Result:** The case was escalated for further fraud investigation.
+
+### DSP-1006: Partial Bundle Return
+
+**Scenario:** A partial bundle return caused the order to fall below the minimum spending requirement for the `SAVE30` promotion.
+
+**Expected Result:** `PARTIAL_REFUND`
+
+**Actual Result:** The promotional discount adjustment was applied, resulting in a partial refund of **$65**.
+
+## Running Locally
+
+### Prerequisites
+
+- Python 3.11+
 - Node.js and npm
 - Git
-- Google Cloud credentials and Vertex AI access if using the Vertex AI integration
-1. Clone the Repository
+
+### 1. Clone the Repository
+
+```bash
 git clone https://github.com/Pigeon4556/ProofPilot-AI.git
 cd ProofPilot-AI
+```
 
+### 2. Start the Backend
 
-2. Start the Backend API
-The backend runs at http://127.0.0.1:8000.
+```bash
 cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
 
-python -m venv .venv
+The backend will be available at:
 
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```text
+http://localhost:8000
+```
 
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+Health check:
 
+```text
+http://localhost:8000/health
+```
 
-Interactive API documentation:
+### 3. Start the Frontend
 
-http://127.0.0.1:8000/docs
+Open another terminal:
 
-Health endpoint:
-
-http://127.0.0.1:8000/health
-3. Start the Frontend Dashboard
-Open another PowerShell terminal:
+```bash
 cd frontend
+npm install
+npm run dev
+```
 
-npm.cmd install
+The frontend will be available at the local URL displayed by Vite.
 
-npm.cmd run dev
+## Cloud Deployment
 
+### Backend
 
-Open the application:
+The FastAPI backend is deployed using Google Cloud Run.
 
-http://localhost:5173
-Frontend API Configuration
-The frontend uses the VITE_API_BASE_URL environment variable to configure the backend API base URL.
+### Frontend
 
-For local development:
-VITE_API_BASE_URL=http://localhost:8000
+The React frontend is deployed using Cloudflare Workers.
 
+### Environment Configuration
 
-For production, configure it to use the deployed Cloud Run backend URL.
-Windows Troubleshooting
-If PowerShell blocks npm.ps1, use npm.cmd instead.
+The backend supports Google Cloud and Vertex AI configuration through environment variables.
 
-If Node.js reports a TLS certificate error (UNABLE_TO_VERIFY_LEAF_SIGNATURE), try:
-$env:NODE_OPTIONS='--use-system-ca'
+Example:
 
+```env
+GOOGLE_CLOUD_PROJECT=proofpilot-ai-518910
+GOOGLE_CLOUD_LOCATION=global
+AI_PROVIDER=vertex
+GEMINI_MODEL=gemini-3.8-flash
+AI_FALLBACK_TO_LOCAL=true
+```
 
-Then run:
-npm.cmd install
+Do not commit API keys, credentials, passwords, or service account files to the repository.
 
+## Testing
 
-Curated Hackathon Demo Scenarios
-ProofPilot AI includes curated demonstration cases designed to show different dispute investigation and fraud detection workflows.
-Case	Scenario	Initial Outcome
-DSP-1001	Missed WELCOME20 promo discount on gateway capture	APPROVE_REFUND ($24.00)
-DSP-1002	Expired HOLIDAY35 + non-stackable FLASH10 claim	REJECT_CLAIM ($0.00)
-DSP-1003	"Star Live Demo: ""Item Not Received"" with stalled tracking"	REQUEST_MORE_EVIDENCE
-DSP-1004	Duplicate charge view (1 settled + 1 pending 3DS auth hold)	REQUEST_MORE_EVIDENCE
-DSP-1005	Altered PDF invoice exceeds ledger & POS + velocity cluster	ESCALATE_FRAUD_REVIEW
-DSP-1006	Partial bundle return breaks SAVE30 minimum spend threshold	PARTIAL_REFUND ($65.00 after $30.00 clawback)
-Recommended Live Demo: DSP-1003
-DSP-1003 demonstrates the dynamic evidence reassessment workflow.
-1. Open dispute DSP-1003.
-2. Review the initial REQUEST_MORE_EVIDENCE recommendation.
-3. Click Add Evidence & Reassess.
-4. Select one of the available evidence presets.
-5. Re-run the investigation.
-6. Review the Before vs. After Diff.
-Example reassessment outcomes:
-- Signed Delivery Proof: Can change the recommendation to REJECT_CLAIM.
-- Carrier Loss Notice: Can change the recommendation to APPROVE_REFUND ($215.00).
-This demonstrates how additional evidence can change an investigation outcome rather than leaving the original recommendation unchanged.
-
-Use the Reset Demo Data button in the sidebar to restore the clean seed state between demonstrations.
-Production Deployment & Storage Architecture Notes
-ProofPilot AI separates its frontend, backend, investigation services, AI provider layer, and storage responsibilities.
-1. Cloud Deployment
-Frontend
-- Hosting: Cloudflare Workers
-- Application: React + TypeScript + Vite
-- URL: https://proofpilot-ai.uzairkh4556.workers.dev
-Backend
-- Hosting: Google Cloud Run
-- Framework: FastAPI
-- URL: https://proofpilot-backend-wkdaj734oa-uc.a.run.app
-2. State & Database Storage Limitations
-Current implementation:
-- Uses JsonStore with file-backed JSON in backend/data/state/.
-- Seed datasets are maintained separately in backend/data/seed/.
-- Supports runtime state persistence and demo resets.
-Production recommendation:
-
-For reliable horizontal scaling and durable state management, migrate the JSON repository layer to a managed database such as:
-- Google Cloud SQL for PostgreSQL
-- Google Cloud Firestore
-This would support distributed access, stronger transaction guarantees, and durable storage beyond individual container instances.
-3. Uploaded Evidence File Storage Limitations
-Current implementation:
-
-Uploaded evidence files are stored in the local filesystem under:
-backend/data/state/evidence_uploads/{dispute_id}/
-
-
-Production recommendation:
-
-Integrate Google Cloud Storage for durable evidence file storage.
-
-A production implementation could use:
-- Private storage buckets
-- Signed URLs for controlled file access
-- Server-side encryption
-- Appropriate retention and access policies
-For example:
-gs://proofpilot-evidence-vault/{dispute_id}/
-
-
-The storage bucket shown above is an architectural example, not a claim that the bucket is already deployed.
-Testing & Validation
 The project has previously passed:
-- Backend automated tests: 69 passed.
-- Frontend production build: successful.
-- Live frontend and backend deployment: deployed.
-- Main dashboard functionality: confirmed working.
-The curated demo scenarios provide repeatable workflows for evaluating promotional offer verification, conflict detection, recommendation scoring, evidence reassessment, and human approval.
 
-Test results should be rerun against the final submitted commit if the code changes before submission.
-Security & Responsible Use
-ProofPilot AI is designed to support investigation and decision-making, not replace human accountability.
+- **Backend:** 69 tests passed.
+- **Frontend:** Production build completed successfully.
 
-Important principles include:
-- Human approval before finalizing investigation outcomes.
-- Explainable recommendations with confidence factors and source references.
-- Audit visibility for analyst actions.
-- Controlled handling of uploaded evidence.
-- No committing credentials, API keys, or service account files to source control.
-- Use of synthetic demonstration data rather than real customer information.
-AI-assisted recommendations should be reviewed by an authorized human analyst before a final outcome is approved.
-Future Improvements
-Potential production improvements include:
-- Managed database integration for durable distributed state.
-- Cloud object storage for uploaded evidence.
-- Expanded AI provider integration and evaluation.
-- More advanced fraud pattern analysis.
-- Stronger authentication and role-based access controls.
-- Enhanced audit retention and monitoring.
-- Automated deployment and testing pipelines.
-Project Information
-Project: ProofPilot AI
-Tagline: Every Claim Deserves Proof.
-Category: Trust and Support
-- Live Application: https://proofpilot-ai.uzairkh4556.workers.dev
-- Backend API: https://proofpilot-backend-wkdaj734oa-uc.a.run.app
-- GitHub Repository: https://github.com/Pigeon4556/ProofPilot-AI
-ProofPilot AI — Every Claim Deserves Proof.
+The test scenarios documented above demonstrate the application's dispute investigation and resolution workflows.
+
+## Security Considerations
+
+- Sensitive credentials should be stored in environment variables or secure cloud configuration.
+- CORS is configured for the deployed frontend.
+- Evidence and transaction information should be handled securely.
+- Human review is recommended for important financial and fraud-related decisions.
+
+## Future Improvements
+
+- Persistent cloud database integration.
+- Google Cloud Storage for uploaded evidence.
+- More advanced AI-assisted evidence analysis.
+- Improved fraud detection and risk scoring.
+- Expanded reporting and analytics.
+- Stronger audit and compliance capabilities.
+
+## Project Information
+
+**Project:** ProofPilot AI  
+**Event:** GDG Peshawar BuildSprint 2026  
+**Developer:** Uzair  
+**Frontend:** Cloudflare Workers  
+**Backend:** Google Cloud Run  
+**Repository:** [https://github.com/Pigeon4556/ProofPilot-AI](https://github.com/Pigeon4556/ProofPilot-AI)
+
+---
+
+**ProofPilot AI — Making payment dispute resolution smarter, faster, and more transparent.**
